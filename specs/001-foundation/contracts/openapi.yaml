@@ -1,0 +1,79 @@
+openapi: 3.1.0
+info: {title: INSIDER Foundation API, version: 0.1.0}
+paths:
+  /api/v1/auth/login:
+    post:
+      summary: Login (single user)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [password], properties: {password: {type: string}}}}}}
+      responses: {"200": {description: Session cookie set}, "401": {description: Invalid}}
+  /api/v1/config:
+    get:
+      summary: Effective config (all groups, secrets masked)
+      responses: {"200": {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Config'}}}}}
+    put:
+      summary: Save config override; atomic validation
+      parameters: [{name: dry_run, in: query, schema: {type: boolean}, description: Return diff and validation only}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConfigChange'}}}}
+      responses:
+        "200": {description: Saved (or diff when dry_run), content: {application/json: {schema: {$ref: '#/components/schemas/ConfigVersion'}}}}
+        "422": {description: Validation errors, content: {application/json: {schema: {$ref: '#/components/schemas/ValidationErrors'}}}}
+  /api/v1/config/versions:
+    get:
+      summary: Version history
+      responses: {"200": {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ConfigVersion'}}}}}}
+  /api/v1/config/versions/{id}/rollback:
+    post:
+      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
+      responses: {"201": {description: New version created, content: {application/json: {schema: {$ref: '#/components/schemas/ConfigVersion'}}}}}
+  /api/v1/config/export:
+    get: {summary: YAML export (no secrets), responses: {"200": {description: application/yaml}}}
+  /api/v1/config/import:
+    post: {summary: YAML import (validated like PUT), responses: {"200": {description: Saved}, "422": {description: Invalid}}}
+  /api/v1/audit:
+    get:
+      summary: Query audit events
+      parameters:
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: event_type, in: query, schema: {type: string}}
+        - {name: entity_id, in: query, schema: {type: string}}
+        - {name: correlation_id, in: query, schema: {type: string, format: uuid}}
+        - {name: cursor, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer, maximum: 500}}
+      responses: {"200": {description: Page, content: {application/json: {schema: {$ref: '#/components/schemas/AuditPage'}}}}}
+  /api/v1/jobs:
+    get:
+      summary: Jobs with last run and next run
+      responses: {"200": {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/JobStatus'}}}}}}
+  /api/v1/jobs/{name}/run:
+    post:
+      summary: Manually trigger (paper only unless live checklist green)
+      parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+      responses: {"202": {description: Accepted}, "409": {description: Already ran today}}
+  /api/v1/calendar:
+    get:
+      parameters: [{name: month, in: query, schema: {type: string, example: "2026-11"}}]
+      responses: {"200": {description: Days, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/CalendarDay'}}}}}}
+  /api/v1/risk/kill-switch:
+    put:
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [enabled], properties: {enabled: {type: boolean}}}}}}
+      responses: {"200": {description: Applied immediately}}
+  /api/v1/risk/live-checklist:
+    get: {summary: Live-enable checklist state, responses: {"200": {description: OK}}}
+  /api/v1/risk/mode:
+    put:
+      summary: Switch paper/live; live requires all checks green and confirmation text
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [mode], properties: {mode: {enum: [paper, live]}, confirmation: {type: string}}}}}}
+      responses: {"200": {description: Applied}, "412": {description: Checklist not green}}
+  /api/v1/health:
+    get: {summary: Liveness and dependency status, responses: {"200": {description: OK}}}
+components:
+  schemas:
+    Config: {type: object, description: Groups market, sip, basket, schedule, dip_rules, execution, ml, broker, data, risk, notifications, strategy_lab}
+    ConfigChange: {type: object, properties: {changes: {type: object}, reason: {type: string}}, required: [changes]}
+    ConfigVersion: {type: object, properties: {id: {type: integer}, created_at: {type: string, format: date-time}, actor: {type: string}, diff: {type: object}, reason: {type: string}}}
+    ValidationErrors: {type: object, properties: {errors: {type: array, items: {type: object, properties: {path: {type: string}, message: {type: string}}}}}}
+    AuditPage: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/AuditEvent'}}, next_cursor: {type: string, nullable: true}}}
+    AuditEvent: {type: object, properties: {id: {type: integer}, ts: {type: string, format: date-time}, actor: {type: string}, event_type: {type: string}, entity_type: {type: string}, entity_id: {type: string}, correlation_id: {type: string}, config_version: {type: integer}, payload: {type: object}}}
+    JobStatus: {type: object, properties: {name: {type: string}, schedule: {type: string}, next_run: {type: string, format: date-time}, last_status: {type: string}, last_run: {type: string, format: date-time}}}
+    CalendarDay: {type: object, properties: {date: {type: string, format: date}, is_trading_day: {type: boolean}, note: {type: string}}}

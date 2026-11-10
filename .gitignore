@@ -1,0 +1,44 @@
+# Secrets / local env
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Node / frontend 
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Runtime data / models / logs 
+data/
+*.log
+backend/data/models/
+
+# Docker volumes / local dumps
+*.sql.gz
+backups/
+
+# Optional: keep Memgraph as local tooling only
+# memgraph-platform/   # uncomment if you don't want it in the repo

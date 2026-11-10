@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info: {title: UI support endpoints, version: 0.1.0}
+description: UI consumes feature APIs; this file only adds endpoints the shell needs.
+paths:
+  /api/v1/config/schema:
+    get:
+      summary: JSON Schema of all config groups with defaults, units and help text (drives ConfigField)
+      responses: {"200": {description: OK, content: {application/json: {schema: {type: object}}}}}
+  /api/v1/shell/status:
+    get:
+      summary: Data for the top bar
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mode: {enum: [paper, live]}
+                  kill_switch: {type: boolean}
+                  market_status: {enum: [closed, open, decision_window, post_cutoff]}
+                  now_ist: {type: string, format: date-time}
+                  next_event: {type: object, properties: {name: {type: string}, at: {type: string, format: date-time}}}
+                  stale_data: {type: boolean}
+  /api/v1/search:
+    get:
+      summary: Global search across ETFs, decisions, pages
+      parameters: [{name: q, in: query, required: true, schema: {type: string}}]
+      responses: {"200": {description: Results}}

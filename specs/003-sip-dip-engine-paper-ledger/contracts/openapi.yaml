@@ -1,0 +1,63 @@
+openapi: 3.1.0
+info: {title: SIP Engine API, version: 0.1.0}
+paths:
+  /api/v1/plans:
+    get: {summary: List plans, responses: {"200": {description: OK}}}
+    post: {summary: Create plan (draft), requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Plan'}}}}, responses: {"201": {description: Created}, "422": {description: Weights != 1 or bad rules}}}
+  /api/v1/plans/{id}:
+    get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Plan with allocations and month state}}}
+    put: {summary: Update (takes effect next trading day), parameters: [{name: id, in: path, required: true, schema: {type: integer}}], requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Plan'}}}}, responses: {"200": {description: Saved}}}
+  /api/v1/plans/{id}/activate:
+    post: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Active}}}
+  /api/v1/plans/{id}/preview:
+    post: {summary: Dry-run today's decision with current quotes (no orders), parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Decision preview, content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}}}}
+  /api/v1/plans/{id}/calendar:
+    get: {summary: Month calendar with buy/skip/forced/holiday per day, parameters: [{name: id, in: path, required: true, schema: {type: integer}}, {name: month, in: query, schema: {type: string}}], responses: {"200": {description: OK}}}
+  /api/v1/decisions:
+    get:
+      parameters: [{name: plan_id, in: query, schema: {type: integer}}, {name: from, in: query, schema: {type: string, format: date}}, {name: to, in: query, schema: {type: string, format: date}}, {name: verdict, in: query, schema: {type: string}}]
+      responses: {"200": {description: List, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Decision'}}}}}}
+  /api/v1/decisions/{id}:
+    get: {parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {"200": {description: Full decision with orders and fills}}}
+  /api/v1/decisions/{id}/replay:
+    post: {summary: Replay from snapshot, parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}], responses: {"200": {description: MATCH or MISMATCH with diff}}}
+  /api/v1/decisions/today/override:
+    post:
+      summary: Skip today or force buy now (audited)
+      requestBody: {content: {application/json: {schema: {type: object, required: [action, reason], properties: {action: {enum: [skip, force_buy]}, reason: {type: string}}}}}}
+      responses: {"200": {description: Applied}, "409": {description: Window closed or live checklist not green}}
+  /api/v1/orders:
+    get: {parameters: [{name: etf, in: query, schema: {type: string}}, {name: status, in: query, schema: {type: string}}, {name: from, in: query, schema: {type: string, format: date}}, {name: to, in: query, schema: {type: string, format: date}}], responses: {"200": {description: Orders}}}
+  /api/v1/fills:
+    get: {responses: {"200": {description: Fills with charges}}}
+  /api/v1/holdings:
+    get: {responses: {"200": {description: Holdings with P&L and XIRR}}}
+  /api/v1/lots:
+    get: {responses: {"200": {description: FIFO lots}}}
+  /api/v1/ledger/cash:
+    get: {responses: {"200": {description: Cash ledger entries and invariant status}}}
+  /api/v1/ledger/export.csv:
+    get: {parameters: [{name: table, in: query, required: true, schema: {enum: [orders, fills, lots, cash, charges]}}], responses: {"200": {description: text/csv}}}
+components:
+  schemas:
+    Plan:
+      type: object
+      required: [name, monthly_budget_inr, allocations]
+      properties:
+        name: {type: string}
+        monthly_budget_inr: {type: integer}
+        allocations: {type: array, items: {type: object, required: [symbol, target_weight], properties: {symbol: {type: string}, target_weight: {type: number}, min_weight: {type: number}, max_weight: {type: number}}}}
+        dip_rules_override: {type: object, description: Partial override of dip_rules group}
+    Decision:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        trading_date: {type: string, format: date}
+        verdict: {enum: [BUY, SKIP, FORCED_BUY, BLOCKED, SKIP_DATA, ERROR]}
+        reasons: {type: array, items: {type: object, properties: {code: {type: string}, message: {type: string}, etf: {type: string}}}}
+        carry_before: {type: object}
+        carry_after: {type: object}
+        per_etf: {type: array, items: {type: object, properties: {symbol: {type: string}, ltp: {type: number}, reference: {type: number}, drop_pct: {type: number}, premium_pct: {type: number}, amount_inr: {type: number}, units: {type: integer}, limit_price: {type: number}}}}
+        model_votes: {type: array, items: {type: object}}
+        config_version: {type: integer}
+        replay_status: {enum: [unreplayed, match, mismatch]}

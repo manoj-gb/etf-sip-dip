@@ -1,0 +1,18 @@
+openapi: 3.1.0
+info: {title: Collateral API (future), version: 0.1.0}
+paths:
+  /api/v1/collateral/capacity:
+    get: {summary: Collateral per holding and totals, responses: {"200": {description: OK}}}
+  /api/v1/collateral/pledges:
+    get: {responses: {"200": {description: Pledge requests}}}
+    post:
+      summary: Request pledge/unpledge; dry_run returns fee and margin preview
+      parameters: [{name: dry_run, in: query, schema: {type: boolean}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [symbol, qty, action], properties: {symbol: {type: string}, qty: {type: integer}, action: {enum: [pledge, unpledge]}}}}}}
+      responses: {"200": {description: Preview or accepted}, "409": {description: Blocked by open positions or SIP lock}}
+  /api/v1/collateral/margin:
+    get: {summary: Latest margin snapshot incl. 50:50 split and shortfall interest, responses: {"200": {description: OK}}}
+  /api/v1/collateral/stress:
+    get: {parameters: [{name: drops, in: query, schema: {type: string, example: "10,20,30"}}], responses: {"200": {description: Shortfall at each ETF drawdown}}}
+  /api/v1/collateral/unlock-status:
+    get: {summary: Holdings vs unlock threshold and prerequisites, responses: {"200": {description: OK}}}

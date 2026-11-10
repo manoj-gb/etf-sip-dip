@@ -1,0 +1,48 @@
+openapi: 3.1.0
+info: {title: ML Lab API, version: 0.1.0}
+paths:
+  /api/v1/ml/models:
+    get: {summary: Registry with mode and latest metrics, responses: {"200": {description: OK}}}
+  /api/v1/ml/models/{key}/mode:
+    put:
+      summary: Change mode (promotion rules enforced for gating)
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [mode], properties: {mode: {enum: [off, shadow, gating]}, reason: {type: string}}}}}}
+      responses: {"200": {description: Applied}, "412": {description: Promotion criteria not met, content: {application/json: {schema: {$ref: '#/components/schemas/PromotionEvidence'}}}}}
+  /api/v1/ml/models/{key}/eligibility:
+    get: {summary: Promotion eligibility and evidence, parameters: [{name: key, in: path, required: true, schema: {type: string}}], responses: {"200": {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PromotionEvidence'}}}}}}
+  /api/v1/ml/leaderboard:
+    get:
+      parameters: [{name: scope, in: query, schema: {enum: [walk_forward, live_30d, live_90d, live_all]}}]
+      responses: {"200": {description: Rows of metrics per model incl. baselines}}
+  /api/v1/ml/models/{key}/metrics:
+    get: {parameters: [{name: key, in: path, required: true, schema: {type: string}}, {name: scope, in: query, schema: {type: string}}], responses: {"200": {description: Metrics with confusion matrix and calibration}}}
+  /api/v1/ml/models/{key}/metrics/history:
+    get: {summary: Rolling metric time series, parameters: [{name: key, in: path, required: true, schema: {type: string}}, {name: metric, in: query, schema: {type: string}}], responses: {"200": {description: Series}}}
+  /api/v1/ml/runs:
+    get: {responses: {"200": {description: Train and walk-forward runs}}}
+    post:
+      summary: Start a run
+      requestBody: {content: {application/json: {schema: {type: object, properties: {models: {type: array, items: {type: string}}, kind: {enum: [train, walk_forward]}, seed: {type: integer}}}}}}
+      responses: {"202": {description: Accepted}}
+  /api/v1/ml/runs/{id}:
+    get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Run details with fold metrics}}}
+  /api/v1/ml/predictions:
+    get: {parameters: [{name: model, in: query, schema: {type: string}}, {name: etf, in: query, schema: {type: string}}, {name: from, in: query, schema: {type: string, format: date}}, {name: resolved, in: query, schema: {type: boolean}}], responses: {"200": {description: Predictions with outcomes}}}
+  /api/v1/ml/predictions/{id}/explain:
+    get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Feature contributions or Jev state and probabilities}}}
+  /api/v1/ml/jev/usage:
+    get: {summary: Calls, failures, budget remaining, versions served, responses: {"200": {description: OK}}}
+components:
+  schemas:
+    PromotionEvidence:
+      type: object
+      properties:
+        eligible: {type: boolean}
+        days_observed: {type: integer}
+        samples: {type: integer}
+        metric: {type: string}
+        model_value: {type: number}
+        baselines: {type: object, additionalProperties: {type: number}}
+        calibration_ok: {type: boolean}
+        reasons: {type: array, items: {type: string}}

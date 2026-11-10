@@ -1,0 +1,160 @@
+# Configuration Reference
+
+Resolution: defaults -> `config/<group>.yaml` -> `.env` (secrets only) -> DB override (Settings UI). Every key below is editable unless marked (env). Times are `HH:MM` in `market.timezone`; all are validated (e.g., `decision_window_start < decision_window_end <= order_cutoff <= market.close`).
+
+## market
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| timezone | str | Asia/Kolkata | Scheduling/display zone |
+| open | time | 09:15 | Session open |
+| close | time | 15:30 | Session close |
+| holiday_source | enum | nse_api | `nse_api`, `file` |
+| holiday_overrides | list[date] | [] | Extra closed dates |
+| special_sessions | list | [] | Muhurat etc: date, open, close |
+
+## sip
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| monthly_budget_inr | int | 30000 | Budget per calendar month |
+| plan_start / plan_end | date | today / null | Active range |
+| quota_mode | enum | equal_per_trading_day | `equal_per_trading_day`, `front_loaded`, `custom_weights` |
+| quota_custom_weights | list[float] | [] | Per trading-day weights |
+| rollover_unspent_month_end | bool | false | Carry unspent into next month instead of forcing deploy |
+
+## basket
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| etfs[].symbol | str | smallcap250, midcap150, 2nd smallcap | NSE symbols (chosen via screener) |
+| etfs[].target_weight | float | e.g. 0.4/0.3/0.3 | Must sum to 1 |
+| etfs[].min_weight / max_weight | float | 0.1 / 0.6 | Bounds after tilt |
+| rebalance_tilt | float | 0.5 | 0 = pure target split, 1 = full catch-up to underweight |
+| tolerance_band | float | 0.05 | No tilt inside band |
+
+## schedule (all editable)
+| Key | Default | Job |
+|---|---|---|
+| token_refresh | 08:30 | Broker token renew/check |
+| pre_check | 14:45 | Data/broker/config health, calendar check |
+| decision_window_start | 15:00 | Earliest decision |
+| decision_window_end | 15:15 | Latest decision/first order |
+| order_cutoff | 15:20 | Cancel unfilled orders |
+| reconcile | 15:45 | Fills, charges, ledger |
+| eod_data | 18:30 | Bhavcopy, iNAV, index close |
+| outcome_labelling | 19:00 | Label past predictions |
+| retrain | Sun 10:00 | Model retraining cron |
+| metrics_refresh | 19:30 | Screener metrics |
+| retry_interval_min | 2 | Decision retry gap if data stale |
+| max_retries | 3 | Per window |
+
+## dip_rules
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| reference_price | enum | prev_close | `prev_close`, `open`, `vwap`, `sma_n` |
+| sma_n | int | 5 | If reference = sma_n |
+| min_drop_pct | float | 0.0 | Down-day threshold (price below reference by >= this) |
+| scope | enum | per_etf | `per_etf`, `index_proxy`, `basket_avg` |
+| max_premium_to_inav_pct | float | 0.5 | Skip ETF if premium higher |
+| graded_tiers | list | [{drop:0,deploy:1.0},{drop:2,deploy:1.0,pull_forward:0.5}] | Deploy fraction and pull-forward of future quota |
+| max_deploy_per_day_inr | int | null | Cap |
+| max_carry_inr | int | null | Cap on accumulated carry |
+| force_deploy_last_n_days | int | 2 | Month-end force deploy |
+| min_order_value_inr | int | 500 | Skip legs below |
+| require_fresh_quote_sec | int | 120 | Max quote age |
+
+## execution
+| Key | Default | Meaning |
+|---|---|---|
+| order_type | limit | `limit`, `market` |
+| limit_offset_bps | 10 | Offset above LTP for buys |
+| product | CNC | Delivery |
+| cancel_unfilled_at_cutoff | true | |
+| reprice_attempts | 2 | Limit re-pricing attempts |
+| whole_units_only | true | Leftover returns to carry |
+
+## ml
+| Key | Default | Meaning |
+|---|---|---|
+| enabled_models | [baseline_always, baseline_dip, logreg, hgb, xgb, lgbm, ensemble, jev] | |
+| mode_per_model | shadow | `off`/`shadow`/`gating` |
+| horizon_days | 5 | Label horizon |
+| label_threshold_pct | 0.0 | Up if return > threshold |
+| gate_min_prob | 0.45 | Block buy below this (gating) |
+| gate_vote_rule | majority | `any`, `majority`, `all` among gating models |
+| promotion_min_days / min_samples | 60 / 100 | |
+| promotion_metric | f1 | Compared against baselines |
+| jev_model | jev-1.13.0 | Pinned |
+| jev_daily_call_budget | 50 | |
+| train_lookback_years | 8 | |
+
+## broker / data
+| Key | Default | Meaning |
+|---|---|---|
+| broker.active | paper | `paper`, `dhan`, `kite`, `groww` |
+| broker.cost_schedule | dhan | Selects `broker_cost_schedules` row |
+| data.quote_providers | [angel, fyers, upstox, nse_eod] | Ordered fallback |
+| data.rate_limit_per_sec | provider-specific | |
+| (env) DHAN_CLIENT_ID, DHAN_TOTP_SECRET, ANGEL_*, FYERS_*, UPSTOX_*, TYPESAFE_API_KEY | | Secrets |
+
+## risk
+| Key | Default | Meaning |
+|---|---|---|
+| mode | paper | `paper`/`live` (live needs checklist + typed confirmation) |
+| kill_switch | false | Immediate stop of all order placement |
+| max_orders_per_day | 6 | |
+| max_inr_per_day | 100000 | |
+| max_single_order_inr | 50000 | |
+| live_min_paper_days | 30 | Checklist input |
+
+## notifications
+| Key | Default | Meaning |
+|---|---|---|
+| channels | [telegram] | `telegram`, `email` |
+| events | decision, order, fill, error, model_promotion, config_change | |
+| quiet_hours | null | |
+
+## strategy_lab (future, spec 008)
+| Key | Default | Meaning |
+|---|---|---|
+| unlock_holdings_inr | 300000 | Threshold to unlock |
+| collateral_use_fraction | 0.5 | Max share of collateral margin used |
+| daily_stop_pct / daily_target_pct | 1.0 / 3.0 | Per-day loss/profit lock |
+| weekly_dd_halt_pct / monthly_dd_halt_pct | 3 / 6 | |
+| max_trades_per_day | 3 | |
+| no_new_entries_after | 14:45 | |
+| square_off_time | 15:15 | |
+| event_blackout_dates | [] | |
+
+## resilience
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| timeout_sec.default / per provider | float | 8 | Request timeout |
+| retry.max_attempts | int | 3 | Safe calls only |
+| retry.backoff_base_ms / backoff_max_ms | int | 500 / 8000 | Exponential backoff with jitter |
+| breaker.failure_threshold | int | 5 | Consecutive failures to open |
+| breaker.window_sec | int | 120 | Failure window |
+| breaker.cooldown_sec | int | 60 | Open duration before probe |
+| breaker.probe_calls | int | 1 | Half-open probes |
+| on_stale_data | enum | skip_and_alert | skip_and_alert only in live mode |
+
+## ratelimit
+| Key | Default | Meaning |
+|---|---|---|
+| providers.<name>.per_sec / burst | provider-specific | Outbound token bucket |
+| api.login_per_min | 5 | Inbound login attempts per IP |
+| api.write_per_min | 60 | Mutating endpoints |
+| lockout.minutes | 15 | After repeated failed logins |
+
+## cache
+| Key | Default | Meaning |
+|---|---|---|
+| ttl_config_sec | 10 | Config cache |
+| ttl_calendar_sec | 3600 | Calendar |
+| ttl_metrics_sec | 300 | Latest screener metrics |
+
+## auth
+| Key | Default | Meaning |
+|---|---|---|
+| session_idle_min / absolute_hours | 30 / 12 | Session limits |
+| totp_enabled | false | Recommended before live |
+| viewer_enabled | false | Read-only second role |
+| password_hash | argon2id | (env secret holds hash) |

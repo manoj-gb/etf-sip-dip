@@ -1,0 +1,80 @@
+openapi: 3.1.0
+info: {title: ETF Screener API, version: 0.1.0}
+paths:
+  /api/v1/etfs:
+    post:
+      summary: Screen ETFs (POST for complex filters)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ScreenQuery'}
+      responses:
+        "200": {description: Page, content: {application/json: {schema: {$ref: '#/components/schemas/ScreenResult'}}}}
+        "422": {description: Unknown metric or invalid range}
+  /api/v1/etfs/metrics:
+    get:
+      summary: Metric registry (labels, units, filterable)
+      responses: {"200": {description: OK}}
+  /api/v1/etfs/{symbol}:
+    get:
+      parameters: [{name: symbol, in: path, required: true, schema: {type: string}}]
+      responses: {"200": {description: ETF detail with metrics and as_of/source, content: {application/json: {schema: {$ref: '#/components/schemas/EtfDetail'}}}}, "404": {description: Unknown}}
+  /api/v1/etfs/{symbol}/bars:
+    get:
+      parameters:
+        - {name: symbol, in: path, required: true, schema: {type: string}}
+        - {name: from, in: query, schema: {type: string, format: date}}
+        - {name: to, in: query, schema: {type: string, format: date}}
+        - {name: interval, in: query, schema: {enum: [1d, 1w, 1m]}}
+      responses: {"200": {description: OHLCV array}}
+  /api/v1/etfs/{symbol}/tracking:
+    get: {summary: Tracking error and difference series vs index, responses: {"200": {description: OK}}}
+  /api/v1/etfs/compare:
+    get:
+      parameters: [{name: symbols, in: query, required: true, schema: {type: string, description: "Comma list, max 4"}}]
+      responses: {"200": {description: Side by side metrics}, "422": {description: More than 4}}
+  /api/v1/screens:
+    get: {summary: List saved and preset screens, responses: {"200": {description: OK}}}
+    post: {summary: Save screen, responses: {"201": {description: Created}}}
+  /api/v1/screens/{id}:
+    put: {summary: Rename/update, parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: OK}}}
+    delete: {summary: Delete (not presets), parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"204": {description: Deleted}, "403": {description: Preset}}}
+  /api/v1/etfs/export.csv:
+    post: {summary: CSV of a screen, requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/ScreenQuery'}}}}, responses: {"200": {description: text/csv}}}
+  /api/v1/etfs/refresh:
+    post: {summary: Trigger universe/metrics refresh, responses: {"202": {description: Accepted}}}
+components:
+  schemas:
+    ScreenQuery:
+      type: object
+      properties:
+        categories: {type: array, items: {type: string}}
+        filters: {type: array, items: {type: object, required: [metric], properties: {metric: {type: string}, min: {type: number}, max: {type: number}}}}
+        search: {type: string}
+        include_inactive: {type: boolean, default: false}
+        sort: {type: object, properties: {metric: {type: string}, dir: {enum: [asc, desc]}}}
+        page: {type: integer, default: 1}
+        page_size: {type: integer, default: 50, maximum: 250}
+    ScreenResult:
+      type: object
+      properties:
+        total: {type: integer}
+        stale: {type: boolean}
+        last_refresh: {type: string, format: date-time}
+        items: {type: array, items: {$ref: '#/components/schemas/EtfRow'}}
+    EtfRow:
+      type: object
+      properties:
+        symbol: {type: string}
+        name: {type: string}
+        category: {type: string}
+        metrics: {type: object, additionalProperties: {$ref: '#/components/schemas/MetricValue'}}
+    MetricValue:
+      type: object
+      properties: {value: {type: number, nullable: true}, unit: {type: string}, as_of: {type: string, format: date}, source: {type: string}, reason: {type: string, nullable: true}}
+    EtfDetail:
+      allOf:
+        - {$ref: '#/components/schemas/EtfRow'}
+        - type: object
+          properties: {isin: {type: string}, amc: {type: string}, underlying_index: {type: string}, status: {type: string}}

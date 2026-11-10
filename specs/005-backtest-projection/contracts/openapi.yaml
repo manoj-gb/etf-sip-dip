@@ -1,0 +1,60 @@
+openapi: 3.1.0
+info: {title: Backtest and Projection API, version: 0.1.0}
+paths:
+  /api/v1/backtests:
+    get: {summary: List runs, responses: {"200": {description: OK}}}
+    post:
+      summary: Start backtest (background)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BacktestRequest'}}}}
+      responses: {"202": {description: Accepted, content: {application/json: {schema: {type: object, properties: {id: {type: integer}}}}}}, "422": {description: Invalid}}
+  /api/v1/backtests/{id}:
+    get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Status, config and results per strategy}}}
+  /api/v1/backtests/{id}/trades:
+    get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}, {name: strategy, in: query, schema: {type: string}}], responses: {"200": {description: Trades}}}
+  /api/v1/backtests/compare:
+    get: {parameters: [{name: ids, in: query, required: true, schema: {type: string}}], responses: {"200": {description: Side by side}}}
+  /api/v1/backtests/{id}/attribution:
+    get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Ladder with CI}}}
+  /api/v1/sweeps:
+    post: {summary: Start parameter sweep with train/test split, requestBody: {content: {application/json: {schema: {type: object, properties: {base: {$ref: '#/components/schemas/BacktestRequest'}, grid: {type: object}, train_fraction: {type: number, default: 0.7}}}}}}, responses: {"202": {description: Accepted}}}
+  /api/v1/sweeps/{id}:
+    get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Cells with in-sample and out-of-sample}}}
+  /api/v1/projections:
+    post:
+      summary: Compute projection (stateless; optionally saved)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProjectionRequest'}}}}
+      responses: {"200": {description: Curves, table, required CAGR, content: {application/json: {schema: {$ref: '#/components/schemas/ProjectionResult'}}}}}
+  /api/v1/projections/history-check:
+    get: {summary: Historical rolling-10y SIP XIRR distribution for symbols, parameters: [{name: symbols, in: query, required: true, schema: {type: string}}], responses: {"200": {description: min/median/max}}}
+components:
+  schemas:
+    BacktestRequest:
+      type: object
+      required: [etfs, date_from, date_to, monthly_budget_inr]
+      properties:
+        etfs: {type: array, items: {type: object, properties: {symbol: {type: string}, weight: {type: number}}}}
+        date_from: {type: string, format: date}
+        date_to: {type: string, format: date}
+        monthly_budget_inr: {type: integer}
+        dip_rules: {type: object}
+        broker_cost_schedule: {type: string, default: dhan}
+        decision_price_proxy: {type: string, default: close_of_day}
+        strategies: {type: array, items: {enum: [dip_sip, daily_sip, fixed_day_sip, lump_sum, equal_weight_hold]}}
+        include_ml_gating_model: {type: string, nullable: true}
+        seed: {type: integer}
+    ProjectionRequest:
+      type: object
+      required: [monthly_inr, years, cagr_scenarios]
+      properties:
+        monthly_inr: {type: number}
+        years: {type: integer}
+        cagr_scenarios: {type: array, items: {type: number}, example: [0.12, 0.18, 0.25, 0.40]}
+        step_up_pct_per_year: {type: number, default: 0}
+        target_corpus_inr: {type: number, nullable: true}
+    ProjectionResult:
+      type: object
+      properties:
+        invested_inr: {type: number}
+        scenarios: {type: array, items: {type: object, properties: {cagr: {type: number}, corpus_inr: {type: number}, curve: {type: array, items: {type: object}}}}}
+        required_cagr_for_target: {type: number, nullable: true}
+        disclaimer: {type: string}

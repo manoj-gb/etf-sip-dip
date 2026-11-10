@@ -1,0 +1,29 @@
+# Tasks: UI Design System
+
+## Phase 1: Setup
+- [ ] T001 Vite + React + TS + Tailwind + Storybook in `frontend/`
+- [ ] T002 [P] `design-system/tokens.ts` and Tailwind preset from design.md section 1
+- [ ] T003 [P] `lib/format.ts` (INR grouping, lakh/crore, IST) with unit tests
+
+## Phase 2: Foundational
+- [ ] T004 API client generation from OpenAPI specs; TanStack Query provider
+- [ ] T005 App shell: rail, top bar (mode badge, market status, kill switch, clock), routing, command palette
+
+## Phase 3: US1 Components (P1)
+- [ ] T006 [P] [US1] Primitives (Button, Input, NumberInput, Select, Tabs, Badge, Modal, Toast, Skeleton, EmptyState, ErrorState) with stories
+- [ ] T007 [P] [US1] Data display (StatCard, DataTable w/ virtualisation + CSV, FilterBar, Timeline, Diff)
+- [ ] T008 [P] [US1] Charts (PriceChart, Sparkline, EquityCurve, Heatmap calendar, ConfusionMatrix, CalibrationCurve, Gauge)
+
+## Phase 4: US2 Navigation (P1)
+- [ ] T009 [US2] Route skeletons for all pages with locked Strategy Lab state
+
+## Phase 5: US3 Accessibility (P2)
+- [ ] T010 [P] [US3] axe tests in Storybook/Playwright; "View as table" for charts
+- [ ] T011 [US3] Keyboard navigation for tables and filters
+
+## Phase 6: US4 Safety (P2)
+- [ ] T012 [US4] ConfirmDialog + typed-confirmation component; live/kill-switch persistent badges
+
+## Phase 7: Polish
+- [ ] T013 Schema-driven `ConfigField` renderer (depends on 001 T010/T011 schema endpoint)
+- [ ] T014 Page implementations follow each feature's tasks (002, 003, 004, 005, 008)

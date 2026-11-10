@@ -1,0 +1,19 @@
+openapi: 3.1.0
+info: {title: Platform Ops API, version: 0.1.0}
+paths:
+  /api/v1/health/live:
+    get: {summary: Liveness, responses: {"200": {description: Process up}}}
+  /api/v1/health/ready:
+    get: {summary: Readiness (DB, scheduler leader, provider breakers, clock drift, disk), responses: {"200": {description: Ready}, "503": {description: Not ready with reasons}}}
+  /metrics:
+    get: {summary: Prometheus text metrics (proxy-restricted), responses: {"200": {description: text/plain}}}
+  /api/v1/ops/status:
+    get: {summary: Status page data - jobs, breakers, last backup, last release, open alerts, responses: {"200": {description: OK}}}
+  /api/v1/ops/alerts:
+    get: {parameters: [{name: open, in: query, schema: {type: boolean}}], responses: {"200": {description: Alert events}}}
+  /api/v1/ops/alerts/{id}/ack:
+    post: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Acknowledged}}}
+  /api/v1/ops/backups:
+    get: {responses: {"200": {description: Backup records with verification}}}
+  /api/v1/ops/releases:
+    get: {responses: {"200": {description: Release history}}}
