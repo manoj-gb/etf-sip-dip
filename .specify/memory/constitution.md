@@ -9,7 +9,7 @@ Every order path defaults to `PaperBroker`. Live execution requires: the live-en
 Every decision, order, fill, charge, model prediction and configuration change is written to the append-only `audit_events` table and structured JSON logs. Each daily decision stores a snapshot of its inputs and the config version used, so any day can be replayed to the identical outcome. Audit rows are never updated or deleted.
 
 ### III. Everything Is Configurable (No Magic Numbers)
-All times, thresholds, weights, limits, provider choices and modes live in typed, validated configuration (defaults -> `config/*.yaml` -> `.env` for secrets -> database overrides). Config changes are versioned, diff-previewed, reversible, and applied without restart. A literal that a user might reasonably want to change MUST NOT appear in code.
+All times, thresholds, weights, limits, provider choices and modes live in typed, validated configuration (defaults -> `config/config.yaml` -> `.env` for secrets -> database overrides). Config changes are versioned, diff-previewed, reversible, and applied without restart. A literal that a user might reasonably want to change MUST NOT appear in code.
 
 ### IV. Test-First for Domain Logic (NON-NEGOTIABLE)
 Domain logic (carry/dip rules, allocation, cost model, ledger, lots, metrics, risk engine) is written test-first with worked examples from the spec as test cases. Domain code has no dependency on brokers, databases, or HTTP.
@@ -41,4 +41,4 @@ Every external call has a timeout, bounded retries with backoff, rate limiting a
 ## Governance
 This constitution supersedes other practices. Amendments require a written rationale, version bump, and update of dependent templates/specs.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-11-10 (added Principle VIII, production readiness)
+**Version**: 1.1.1 | **Ratified**: 2026-11-10 | **Last Amended**: 2026-11-10 (settings live in one config/config.yaml)

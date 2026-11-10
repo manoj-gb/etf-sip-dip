@@ -32,7 +32,7 @@ backend/
     api/         # routers: config, audit, jobs, health, auth
     worker/      # scheduler.py, jobs registry
   tests/{unit,integration,contract}
-config/*.yaml
+config/config.yaml
 docker-compose.yml
 ```
 **Structure Decision**: web application layout per constitution; api and worker share `app/`.

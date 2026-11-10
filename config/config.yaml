@@ -1,0 +1,359 @@
+# Shared settings. Secrets (passwords, API tokens) belong in .env, not here.
+# Later edits in Settings are stored in the database and override this file.
+
+market:
+  # IANA zone for schedules and the UI. Stored timestamps stay UTC.
+  timezone: Asia/Kolkata
+  # Cash session open (HH:MM).
+  open: "09:15"
+  # Cash session close (HH:MM). Order cutoff must be at or before this.
+  close: "15:30"
+  # nse_api fetches the holiday list; file uses holiday_file only.
+  holiday_source: nse_api
+  # NSE holiday endpoint. A failed fetch falls back to holiday_file.
+  holiday_url: "https://www.nseindia.com/api/holiday-master?type=trading"
+  # JSON list of holiday dates, relative to this config directory.
+  holiday_file: nse_holidays.json
+  # Extra closed dates on top of the NSE list (YYYY-MM-DD).
+  holiday_overrides: []
+  # Open sessions that are not a normal weekday, such as Muhurat (date, open, close).
+  special_sessions: []
+
+sip:
+  # Rupees available to deploy in one calendar month.
+  monthly_budget_inr: 30000
+  # First date the plan may buy. Null means no start bound.
+  plan_start: null
+  # Last date the plan may buy. Null means open-ended.
+  plan_end: null
+  # equal_per_trading_day, front_loaded, or custom_weights.
+  quota_mode: equal_per_trading_day
+  # Per-trading-day weights. Required only when quota_mode is custom_weights.
+  quota_custom_weights: []
+  # If true, unspent budget moves to next month instead of being forced out.
+  rollover_unspent_month_end: false
+
+basket:
+  # Symbols and weights. Target weights must sum to 1.
+  etfs:
+    # Placeholder symbols until the screener picks the real NSE tickers.
+    - symbol: smallcap250
+      # Share of the monthly budget aimed at this ETF.
+      target_weight: 0.4
+      # Lowest share after a tilt.
+      min_weight: 0.1
+      # Highest share after a tilt.
+      max_weight: 0.6
+    - symbol: midcap150
+      target_weight: 0.3
+      min_weight: 0.1
+      max_weight: 0.6
+    - symbol: "2nd smallcap"
+      target_weight: 0.3
+      min_weight: 0.1
+      max_weight: 0.6
+  # 0 keeps the target split. 1 fully tops up whatever is underweight.
+  rebalance_tilt: 0.5
+  # No tilt while each weight is inside this band of its target.
+  tolerance_band: 0.05
+
+schedule:
+  # Renew or check the broker token (HH:MM).
+  token_refresh: "08:30"
+  # Health check of data, broker, config, and the calendar (HH:MM).
+  pre_check: "14:45"
+  # Earliest time a daily decision may run (HH:MM).
+  decision_window_start: "15:00"
+  # Latest time for the decision and the first order (HH:MM).
+  decision_window_end: "15:15"
+  # Cancel unfilled orders at this time (HH:MM). Must be at or before market close.
+  order_cutoff: "15:20"
+  # Record fills, charges, and the ledger (HH:MM).
+  reconcile: "15:45"
+  # Pull bhavcopy, iNAV, and index close (HH:MM).
+  eod_data: "18:30"
+  # Label past model predictions (HH:MM).
+  outcome_labelling: "19:00"
+  # Weekly retrain. Weekday name plus HH:MM, for example "sun 10:00".
+  retrain: "sun 10:00"
+  # Refresh screener metrics (HH:MM).
+  metrics_refresh: "19:30"
+  # Minutes to wait before retrying a decision when quotes are stale.
+  retry_interval_min: 2
+  # How many decision retries are allowed inside the window.
+  max_retries: 3
+  # skip drops a late job. run_late_until still runs it until run_late_until.
+  missed_window: skip
+  # Latest clock time for a late job when missed_window is run_late_until.
+  run_late_until: "16:00"
+  # Seconds between worker checks for a new config version.
+  config_poll_sec: 10
+  # These jobs run only on trading days. retrain is weekly and is not in this list.
+  calendar_jobs:
+    - token_refresh
+    - pre_check
+    - decision_window
+    - order_cutoff
+    - reconcile
+    - eod_data
+    - outcome_labelling
+    - metrics_refresh
+
+dip_rules:
+  # Price a drop is measured against: prev_close, open, vwap, or sma_n.
+  reference_price: prev_close
+  # Moving-average length used when reference_price is sma_n.
+  sma_n: 5
+  # Minimum percent below the reference before the day counts as a dip.
+  min_drop_pct: 0.0
+  # per_etf, index_proxy, or basket_avg.
+  scope: per_etf
+  # Skip an ETF when its premium to iNAV is above this percent.
+  max_premium_to_inav_pct: 0.5
+  # Each tier sets the drop percent, the fraction of today's quota to deploy, and how much future quota to pull forward.
+  graded_tiers:
+    - drop: 0
+      deploy: 1.0
+      pull_forward: 0
+    - drop: 2
+      deploy: 1.0
+      pull_forward: 0.5
+  # Hard cap on rupees deployed in one day. Null means no cap.
+  max_deploy_per_day_inr: null
+  # Cap on rupees carried forward. Null means no cap.
+  max_carry_inr: null
+  # On the last N trading days of the month, deploy even without a dip.
+  force_deploy_last_n_days: 2
+  # Skip a buy leg smaller than this many rupees.
+  min_order_value_inr: 500
+  # Reject a quote older than this many seconds. The engine never guesses a price.
+  require_fresh_quote_sec: 120
+
+execution:
+  # limit or market.
+  order_type: limit
+  # Basis points added above the last price for a limit buy.
+  limit_offset_bps: 10
+  # Product code. CNC is delivery.
+  product: CNC
+  # Cancel anything still open when the order cutoff is reached.
+  cancel_unfilled_at_cutoff: true
+  # How many times a resting limit may be repriced.
+  reprice_attempts: 2
+  # Buy whole units only. Cash left over returns to carry.
+  whole_units_only: true
+
+ml:
+  # Models the lab is allowed to run.
+  enabled_models:
+    - baseline_always
+    - baseline_dip
+    - logreg
+    - hgb
+    - xgb
+    - lgbm
+    - ensemble
+    - jev
+  # off ignores the model, shadow records it, gating lets it block buys.
+  mode_per_model:
+    baseline_always: shadow
+    baseline_dip: shadow
+    logreg: shadow
+    hgb: shadow
+    xgb: shadow
+    lgbm: shadow
+    ensemble: shadow
+    jev: shadow
+  # How many trading days ahead a label looks.
+  horizon_days: 5
+  # Return above this percent counts as an up move.
+  label_threshold_pct: 0.0
+  # Gating models block a buy when probability is below this.
+  gate_min_prob: 0.45
+  # How gating models combine: any, majority, or all.
+  gate_vote_rule: majority
+  # Minimum live days before a model can leave shadow mode.
+  promotion_min_days: 60
+  # Minimum labelled samples before a model can leave shadow mode.
+  promotion_min_samples: 100
+  # Metric that must beat the baselines. f1 is the default.
+  promotion_metric: f1
+  # Pinned Jev model name.
+  jev_model: jev-1.13.0
+  # Maximum Jev API calls in one day.
+  jev_daily_call_budget: 50
+  # Years of history used for training.
+  train_lookback_years: 8
+
+broker:
+  # paper, dhan, kite, or groww. paper is the only one that places orders here.
+  active: paper
+  # Which broker_cost_schedules row to use for charges.
+  cost_schedule: dhan
+
+data:
+  # Quote providers tried in order. A stale or failed quote moves to the next one.
+  quote_providers:
+    - angel
+    - fyers
+    - upstox
+    - nse_eod
+  # Fallback requests per second when a provider has no entry under ratelimit.providers.
+  rate_limit_per_sec: 1
+
+risk:
+  # paper or live. Live also needs the checklist and the typed confirmation.
+  mode: paper
+  # When true, no order can be placed.
+  kill_switch: false
+  # Maximum orders in one trading day.
+  max_orders_per_day: 6
+  # Maximum rupees deployed in one trading day.
+  max_inr_per_day: 100000
+  # Maximum rupees in a single order.
+  max_single_order_inr: 50000
+  # Paper days required before live mode is allowed.
+  live_min_paper_days: 30
+  # Paper days completed so far. Counts toward the live checklist.
+  paper_days_completed: 0
+  # Operator sets this after the broker has the host static IP.
+  static_ip_registered: false
+  # Operator sets this after the kill switch has been tested.
+  kill_switch_tested: false
+  # Exact text required to switch mode to live.
+  live_confirmation_phrase: ENABLE LIVE
+
+notifications:
+  # telegram, email, discord, or any combination. Tokens and the Discord webhook stay in .env.
+  channels:
+    - telegram
+    - discord
+  # Event names that are sent. Credentials stay in .env.
+  events:
+    - decision
+    - order
+    - fill
+    - error
+    - model_promotion
+    - config_change
+  # Null sends any time. Otherwise {start, end} in HH:MM, quiet inside that window.
+  quiet_hours: null
+
+strategy_lab:
+  # Holdings value, in rupees, required before Strategy Lab unlocks.
+  unlock_holdings_inr: 300000
+  # Fraction of collateral margin the lab may use.
+  collateral_use_fraction: 0.5
+  # Stop the day after a loss of this percent.
+  daily_stop_pct: 1.0
+  # Stop the day after a gain of this percent.
+  daily_target_pct: 3.0
+  # Halt new trades after this weekly drawdown percent.
+  weekly_dd_halt_pct: 3
+  # Halt new trades after this monthly drawdown percent.
+  monthly_dd_halt_pct: 6
+  # Maximum Strategy Lab trades in one day.
+  max_trades_per_day: 3
+  # No new entries at or after this time (HH:MM).
+  no_new_entries_after: "14:45"
+  # Flatten positions at this time (HH:MM).
+  square_off_time: "15:15"
+  # Dates with no new Strategy Lab entries (YYYY-MM-DD).
+  event_blackout_dates: []
+
+resilience:
+  timeout_sec:
+    # Seconds before an outbound call is abandoned.
+    default: 8
+  retry:
+    # Attempts for safe calls. Order placement is not retried blindly.
+    max_attempts: 3
+    # Starting backoff, in milliseconds.
+    backoff_base_ms: 500
+    # Cap on backoff, in milliseconds. Jitter stays inside this cap.
+    backoff_max_ms: 8000
+  breaker:
+    # Consecutive failures inside the window that open the breaker.
+    failure_threshold: 5
+    # Window, in seconds, in which those failures must occur.
+    window_sec: 120
+    # Seconds to stay open before a probe is allowed.
+    cooldown_sec: 60
+    # How many trial calls are allowed in half-open state.
+    probe_calls: 1
+  # Stale quotes skip the decision and send an alert. The price is never guessed.
+  on_stale_data: skip_and_alert
+
+ratelimit:
+  providers:
+    angel:
+      # Sustained outbound calls per second.
+      per_sec: 1
+      # Burst allowed above the sustained rate.
+      burst: 2
+    fyers:
+      per_sec: 1
+      burst: 2
+    upstox:
+      per_sec: 1
+      burst: 2
+    nse_eod:
+      per_sec: 1
+      burst: 1
+    paper:
+      per_sec: 20
+      burst: 20
+    telegram:
+      per_sec: 1
+      burst: 2
+    email:
+      per_sec: 1
+      burst: 2
+  api:
+    # Login attempts allowed per IP each minute.
+    login_per_min: 5
+    # Mutating API calls allowed per IP each minute.
+    write_per_min: 60
+  lockout:
+    # Minutes a locked IP must wait.
+    minutes: 15
+    # Consecutive failed logins before lockout.
+    failures: 5
+
+cache:
+  # How long a resolved config stays in memory, in seconds.
+  ttl_config_sec: 10
+  # How long the holiday calendar stays in memory, in seconds.
+  ttl_calendar_sec: 3600
+  # How long screener metrics stay in memory, in seconds.
+  ttl_metrics_sec: 300
+
+auth:
+  # Idle minutes before a session cookie is rejected.
+  session_idle_min: 30
+  # Hours after login before a session is rejected even if active.
+  session_absolute_hours: 12
+  # Require a TOTP code at login. Recommended before live mode.
+  totp_enabled: false
+  # Allow VIEWER_PASSWORD as a read-only role.
+  viewer_enabled: false
+  # Password hash algorithm. The password itself is ADMIN_PASSWORD in .env.
+  password_hash: argon2id
+  # Set true when the site is served over HTTPS so the cookie is Secure.
+  cookie_secure: false
+  # Browser origins allowed to call the API with credentials.
+  cors_origins:
+    - http://localhost:5173
+
+logging:
+  # Key names containing any of these fragments are redacted in logs and audit payloads.
+  secret_patterns:
+    - password
+    - secret
+    - token
+    - api_key
+    - authorization
+
+worker:
+  # Postgres advisory-lock id. Only the process that holds it runs scheduled jobs.
+  leader_lock_key: 1001

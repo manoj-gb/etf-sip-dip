@@ -11,13 +11,15 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.hypothesis/
 *.egg-info/
 .coverage
+.coverage.*
 htmlcov/
 dist/
 build/
 
-# Node / frontend 
+# Node / frontend
 node_modules/
 frontend/dist/
 frontend/coverage/
@@ -31,14 +33,12 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 
-# Runtime data / models / logs 
-data/
+# Runtime data / models / logs
+# Leading slash means the repo-root data/ folder only, not backend/app/adapters/data.
+/data/
 *.log
-backend/data/models/
+backend/data/
 
 # Docker volumes / local dumps
 *.sql.gz
 backups/
-
-# Optional: keep Memgraph as local tooling only
-# memgraph-platform/   # uncomment if you don't want it in the repo

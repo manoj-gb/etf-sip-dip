@@ -1,0 +1,55 @@
+services:
+  # Local Postgres is off. The app uses Aiven via DATABASE_URL in .env.
+  # To run a local DB again, uncomment this service (and the volume below), then:
+  #   docker compose up -d postgres
+  # and point DATABASE_URL / DATABASE_URL_SYNC at localhost.
+  # postgres:
+  #   image: postgres:16
+  #   environment:
+  #     POSTGRES_USER: insider
+  #     POSTGRES_PASSWORD: insider
+  #     POSTGRES_DB: insider
+  #   ports:
+  #     - "5432:5432"
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U insider -d insider"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 12
+  #   volumes:
+  #     - insider_pg:/var/lib/postgresql/data
+
+  api:
+    build: ./backend
+    env_file:
+      - .env
+    environment:
+      STORAGE: postgres
+      CONFIG_DIR: /config
+    volumes:
+      - ./config:/config:ro
+    ports:
+      - "8000:8000"
+
+  worker:
+    build: ./backend
+    env_file:
+      - .env
+    environment:
+      STORAGE: postgres
+      CONFIG_DIR: /config
+    volumes:
+      - ./config:/config:ro
+    command: ["python", "-m", "app.worker.main"]
+
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./frontend/public:/usr/share/nginx/html:ro
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+# volumes:
+#   insider_pg:

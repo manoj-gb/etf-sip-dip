@@ -4,7 +4,7 @@ India-focused ETF SIP platform: screener, dip-aware daily SIP, audited paper led
 
 ## Status
 
-Design and architecture only. Specs live under `specs/`. Application code (`backend/`, `frontend/`) is not built yet.
+Foundation (`specs/001-foundation`) is implemented: config, audit, scheduler, paper broker, and resilience. Later specs are not built yet. The product UI is still spec 006; `frontend/` is only a placeholder.
 
 ## Stack (planned)
 
@@ -18,6 +18,7 @@ Design and architecture only. Specs live under `specs/`. Application code (`back
 |---|---|
 | [AGENTS.md](AGENTS.md) | Rules for AI coding agents |
 | [.specify/memory/constitution.md](.specify/memory/constitution.md) | Project principles |
+| [docs/getting-started.md](docs/getting-started.md) | How to start the API, open Swagger, and run tests |
 | [docs/architecture/](docs/architecture/) | Overview, ADRs, config reference |
 | [specs/](specs/) | Feature specs (001–009) |
 
@@ -40,4 +41,4 @@ Design and architecture only. Specs live under `specs/`. Application code (`back
 
 ## Next step
 
-Implement `specs/001-foundation` on branch `001-foundation`, following Spec Kit and `AGENTS.md`.
+Follow [docs/getting-started.md](docs/getting-started.md) to run the API and open Swagger. Foundation is already implemented.

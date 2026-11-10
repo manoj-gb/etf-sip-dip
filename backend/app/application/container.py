@@ -1,0 +1,194 @@
+"""Wire the process. Tests pass STORAGE=memory and a fake clock."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from sqlalchemy import text
+
+from app.adapters.broker.guarded import GuardedBroker
+from app.adapters.broker.paper import PaperBroker
+from app.adapters.broker.resilient import ResilientBroker
+from app.adapters.broker.stubs import DhanBroker, GrowwBroker, KiteBroker
+from app.adapters.memory.repos import (
+    MemoryAuditRepo,
+    MemoryConfigRepo,
+    MemoryJobRepo,
+    MemoryLoginRepo,
+    MemoryProviderRepo,
+    MemorySecretRepo,
+)
+from app.adapters.notify.channels import DiscordNotifier, EmailNotifier, RoutingNotifier, TelegramNotifier
+from app.application.audit import AuditService
+from app.application.auth import AuthService
+from app.application.calendar_service import CalendarService
+from app.application.orders import BatchPlacer
+from app.application.replay import ReplayHarness
+from app.config.service import ConfigService
+from app.core.cache import TTLCache
+from app.core.clock import SystemClock
+from app.core.inbound import WindowLimiter
+from app.core.logging import configure_logging
+from app.core.redaction import configure_redaction
+from app.core.secrets import SecretStore
+from app.core.settings import Settings, get_settings
+from app.domain.ports import OrderRequest
+
+
+@dataclass
+class SchedulerStatus:
+    running: bool = False
+    leader: bool = False
+
+
+@dataclass
+class Container:
+    settings: Settings
+    clock: object
+    config: ConfigService
+    audit: AuditService
+    jobs: object
+    calendar: CalendarService
+    auth: AuthService
+    notifier: object
+    broker: object
+    providers: object
+    secrets: SecretStore
+    scheduler: SchedulerStatus
+    batches: BatchPlacer
+    write_limiter: WindowLimiter
+    engine: object | None
+    replay: ReplayHarness = field(default_factory=ReplayHarness)
+    session_factory: object | None = None
+
+    async def ping(self) -> bool:
+        if self.engine is None:
+            return True
+        try:
+            async with self.engine.connect() as connection:
+                await connection.execute(text("SELECT 1"))
+            return True
+        except Exception:
+            return False
+
+
+def _repos(settings: Settings) -> tuple[object, object, object, object, object, object, object | None, object | None]:
+    if settings.storage == "memory":
+        return (
+            MemoryConfigRepo(),
+            MemoryAuditRepo(),
+            MemoryJobRepo(),
+            MemoryProviderRepo(),
+            MemorySecretRepo(),
+            MemoryLoginRepo(),
+            None,
+            None,
+        )
+    from app.adapters.db.repos import (
+        PgAuditRepo,
+        PgConfigRepo,
+        PgJobRepo,
+        PgLoginRepo,
+        PgProviderRepo,
+        PgSecretRepo,
+    )
+    from app.adapters.db.session import make_engine
+
+    engine, factory = make_engine(settings.database_url)
+    return (
+        PgConfigRepo(factory),
+        PgAuditRepo(factory),
+        PgJobRepo(factory),
+        PgProviderRepo(factory),
+        PgSecretRepo(factory),
+        PgLoginRepo(factory),
+        engine,
+        factory,
+    )
+
+
+def build_broker(active: str) -> object:
+    if active == "paper":
+        return PaperBroker()
+    if active == "dhan":
+        return DhanBroker()
+    if active == "kite":
+        return KiteBroker()
+    if active == "groww":
+        return GrowwBroker()
+    raise ValueError(active)
+
+
+def build_container(
+    settings: Settings | None = None,
+    clock: object | None = None,
+    hasher: object | None = None,
+) -> Container:
+    settings = settings or get_settings()
+    clock = clock or SystemClock()
+    configure_logging()
+    configure_redaction(
+        ["password", "secret", "token", "api_key", "authorization"],
+        [
+            settings.admin_password,
+            settings.viewer_password,
+            settings.api_key,
+            settings.telegram_bot_token,
+            settings.discord_webhook_url,
+            settings.smtp_password,
+            settings.app_secret_key,
+        ],
+    )
+    config_repo, audit_repo, job_repo, provider_repo, secret_repo, login_repo, engine, factory = _repos(
+        settings
+    )
+    config_cache = TTLCache(ttl_sec=10, clock=clock)
+    config = ConfigService(settings.config_dir, config_repo, clock, config_cache)
+    audit = AuditService(audit_repo, clock)
+    calendar = CalendarService(config, settings.config_dir, TTLCache(ttl_sec=3600, clock=clock))
+    inner = ResilientBroker(build_broker("paper"), clock, provider_repo=provider_repo)
+    broker = GuardedBroker(inner, config, clock)
+    telegram = TelegramNotifier(settings.telegram_bot_token, settings.telegram_chat_id, timeout_sec=8)
+    discord = DiscordNotifier(settings.discord_webhook_url, timeout_sec=8)
+    email = EmailNotifier(
+        settings.smtp_host,
+        settings.smtp_port,
+        settings.smtp_username,
+        settings.smtp_password,
+        settings.smtp_from,
+        settings.smtp_to,
+        timeout_sec=8,
+    )
+    notifier = RoutingNotifier(config, clock, telegram, email, discord)
+
+    async def place(order: OrderRequest):
+        return await broker.place_order(order)
+
+    async def record(event: dict) -> None:
+        await audit.write(
+            actor="system",
+            event_type="order.batch",
+            entity_type="order_batch",
+            entity_id="shutdown",
+            payload=event,
+            config_version=None,
+        )
+
+    return Container(
+        settings=settings,
+        clock=clock,
+        config=config,
+        audit=audit,
+        jobs=job_repo,
+        calendar=calendar,
+        auth=AuthService(settings, config, clock, login_repo, hasher=hasher),
+        notifier=notifier,
+        broker=broker,
+        providers=provider_repo,
+        secrets=SecretStore(secret_repo, settings.app_secret_key),
+        scheduler=SchedulerStatus(),
+        batches=BatchPlacer(place, record),
+        write_limiter=WindowLimiter(clock),
+        engine=engine,
+        session_factory=factory,
+    )

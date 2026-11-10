@@ -6,7 +6,7 @@ Status: Accepted
 User requires every timing and rule to be changeable. Flat env vars were the trade agent's pain point.
 
 ## Decision
-Resolution order (later wins): code defaults -> `config/*.yaml` (one file per module group) -> `.env` (secrets only) -> database overrides edited in the Settings UI.
+Resolution order (later wins): code defaults -> `config/config.yaml` (one file, groups as top-level keys) -> `.env` (secrets only) -> database overrides edited in the Settings UI.
 - Pydantic model per group; invalid saves are rejected atomically.
 - Each save creates a row in `config_versions` (full snapshot + diff) and an `audit_events` row.
 - Worker reloads config between jobs; a running job uses the version captured at its start and records it.

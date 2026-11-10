@@ -1,6 +1,6 @@
 # Configuration Reference
 
-Resolution: defaults -> `config/<group>.yaml` -> `.env` (secrets only) -> DB override (Settings UI). Every key below is editable unless marked (env). Times are `HH:MM` in `market.timezone`; all are validated (e.g., `decision_window_start < decision_window_end <= order_cutoff <= market.close`).
+Resolution: defaults -> `config/config.yaml` -> `.env` (secrets only) -> DB override (Settings UI). Every key below is editable unless marked (env). Times are `HH:MM` in `market.timezone`; all are validated (e.g., `decision_window_start < decision_window_end <= order_cutoff <= market.close`).
 
 ## market
 | Key | Type | Default | Meaning |
@@ -9,6 +9,8 @@ Resolution: defaults -> `config/<group>.yaml` -> `.env` (secrets only) -> DB ove
 | open | time | 09:15 | Session open |
 | close | time | 15:30 | Session close |
 | holiday_source | enum | nse_api | `nse_api`, `file` |
+| holiday_url | str | NSE holiday-master | Used when source is `nse_api`; file is the fallback |
+| holiday_file | str | nse_holidays.json | Fallback holiday list, relative to the config directory |
 | holiday_overrides | list[date] | [] | Extra closed dates |
 | special_sessions | list | [] | Muhurat etc: date, open, close |
 
@@ -45,6 +47,10 @@ Resolution: defaults -> `config/<group>.yaml` -> `.env` (secrets only) -> DB ove
 | metrics_refresh | 19:30 | Screener metrics |
 | retry_interval_min | 2 | Decision retry gap if data stale |
 | max_retries | 3 | Per window |
+| missed_window | skip | `skip` or `run_late_until` when a job fires after its time |
+| run_late_until | 16:00 | Latest time to run a missed job when policy is `run_late_until` |
+| config_poll_sec | 10 | How often the worker checks for a new config version |
+| calendar_jobs | daily market jobs | Job names that run only on trading days |
 
 ## dip_rules
 | Key | Type | Default | Meaning |
@@ -104,11 +110,15 @@ Resolution: defaults -> `config/<group>.yaml` -> `.env` (secrets only) -> DB ove
 | max_inr_per_day | 100000 | |
 | max_single_order_inr | 50000 | |
 | live_min_paper_days | 30 | Checklist input |
+| paper_days_completed | 0 | Paper days counted toward the checklist |
+| static_ip_registered | false | Checklist input (operator sets after broker registration) |
+| kill_switch_tested | false | Checklist input |
+| live_confirmation_phrase | ENABLE LIVE | Typed confirmation required to switch to live |
 
 ## notifications
 | Key | Default | Meaning |
 |---|---|---|
-| channels | [telegram] | `telegram`, `email` |
+| channels | [telegram, discord] | `telegram`, `email`, `discord`. Discord needs `DISCORD_WEBHOOK_URL` in `.env` |
 | events | decision, order, fill, error, model_promotion, config_change | |
 | quiet_hours | null | |
 
@@ -143,6 +153,7 @@ Resolution: defaults -> `config/<group>.yaml` -> `.env` (secrets only) -> DB ove
 | api.login_per_min | 5 | Inbound login attempts per IP |
 | api.write_per_min | 60 | Mutating endpoints |
 | lockout.minutes | 15 | After repeated failed logins |
+| lockout.failures | 5 | Consecutive failures before lockout |
 
 ## cache
 | Key | Default | Meaning |
@@ -157,4 +168,16 @@ Resolution: defaults -> `config/<group>.yaml` -> `.env` (secrets only) -> DB ove
 | session_idle_min / absolute_hours | 30 / 12 | Session limits |
 | totp_enabled | false | Recommended before live |
 | viewer_enabled | false | Read-only second role |
-| password_hash | argon2id | (env secret holds hash) |
+| password_hash | argon2id | (env `ADMIN_PASSWORD` / `VIEWER_PASSWORD`) |
+| cookie_secure | false | Set true behind HTTPS |
+| cors_origins | [http://localhost:5173] | Allowed browser origins |
+
+## logging
+| Key | Default | Meaning |
+|---|---|---|
+| secret_patterns | password, secret, token, api_key, authorization | Key fragments redacted before logs and audit |
+
+## worker
+| Key | Default | Meaning |
+|---|---|---|
+| leader_lock_key | 1001 | Postgres advisory lock id for the single job leader |

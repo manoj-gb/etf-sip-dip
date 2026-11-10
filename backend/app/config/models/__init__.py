@@ -1,0 +1,264 @@
+"""Pydantic group models. Code defaults are the first config layer."""
+
+from __future__ import annotations
+
+from datetime import date, time
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class _Group(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class SpecialSession(_Group):
+    date: date
+    open: time
+    close: time
+
+
+class MarketConfig(_Group):
+    timezone: str = "Asia/Kolkata"
+    open: time = time(9, 15)
+    close: time = time(15, 30)
+    holiday_source: Literal["nse_api", "file"] = "nse_api"
+    holiday_url: str = "https://www.nseindia.com/api/holiday-master?type=trading"
+    holiday_file: str = "nse_holidays.json"
+    holiday_overrides: list[date] = Field(default_factory=list)
+    special_sessions: list[SpecialSession] = Field(default_factory=list)
+
+
+class SipConfig(_Group):
+    monthly_budget_inr: int = Field(default=30000, ge=0)
+    plan_start: date | None = None
+    plan_end: date | None = None
+    quota_mode: Literal["equal_per_trading_day", "front_loaded", "custom_weights"] = "equal_per_trading_day"
+    quota_custom_weights: list[float] = Field(default_factory=list)
+    rollover_unspent_month_end: bool = False
+
+
+class EtfLeg(_Group):
+    symbol: str
+    target_weight: float
+    min_weight: float = 0.1
+    max_weight: float = 0.6
+
+
+class BasketConfig(_Group):
+    etfs: list[EtfLeg] = Field(default_factory=list)
+    rebalance_tilt: float = 0.5
+    tolerance_band: float = 0.05
+
+
+class ScheduleConfig(_Group):
+    token_refresh: time = time(8, 30)
+    pre_check: time = time(14, 45)
+    decision_window_start: time = time(15, 0)
+    decision_window_end: time = time(15, 15)
+    order_cutoff: time = time(15, 20)
+    reconcile: time = time(15, 45)
+    eod_data: time = time(18, 30)
+    outcome_labelling: time = time(19, 0)
+    retrain: str = "sun 10:00"
+    metrics_refresh: time = time(19, 30)
+    retry_interval_min: int = Field(default=2, ge=1)
+    max_retries: int = Field(default=3, ge=1)
+    missed_window: Literal["skip", "run_late_until"] = "skip"
+    run_late_until: time = time(16, 0)
+    config_poll_sec: int = Field(default=10, ge=1)
+    calendar_jobs: list[str] = Field(
+        default_factory=lambda: [
+            "token_refresh",
+            "pre_check",
+            "decision_window",
+            "order_cutoff",
+            "reconcile",
+            "eod_data",
+            "outcome_labelling",
+            "metrics_refresh",
+        ]
+    )
+
+
+class GradedTier(_Group):
+    drop: float
+    deploy: float
+    pull_forward: float = 0.0
+
+
+class DipRulesConfig(_Group):
+    reference_price: Literal["prev_close", "open", "vwap", "sma_n"] = "prev_close"
+    sma_n: int = Field(default=5, ge=1)
+    min_drop_pct: float = 0.0
+    scope: Literal["per_etf", "index_proxy", "basket_avg"] = "per_etf"
+    max_premium_to_inav_pct: float = 0.5
+    graded_tiers: list[GradedTier] = Field(default_factory=list)
+    max_deploy_per_day_inr: int | None = None
+    max_carry_inr: int | None = None
+    force_deploy_last_n_days: int = 2
+    min_order_value_inr: int = 500
+    require_fresh_quote_sec: int = Field(default=120, ge=1)
+
+
+class ExecutionConfig(_Group):
+    order_type: Literal["limit", "market"] = "limit"
+    limit_offset_bps: int = 10
+    product: str = "CNC"
+    cancel_unfilled_at_cutoff: bool = True
+    reprice_attempts: int = 2
+    whole_units_only: bool = True
+
+
+class MlConfig(_Group):
+    enabled_models: list[str] = Field(default_factory=list)
+    mode_per_model: dict[str, Literal["off", "shadow", "gating"]] = Field(default_factory=dict)
+    horizon_days: int = 5
+    label_threshold_pct: float = 0.0
+    gate_min_prob: float = 0.45
+    gate_vote_rule: Literal["any", "majority", "all"] = "majority"
+    promotion_min_days: int = 60
+    promotion_min_samples: int = 100
+    promotion_metric: str = "f1"
+    jev_model: str = "jev-1.13.0"
+    jev_daily_call_budget: int = 50
+    train_lookback_years: int = 8
+
+
+class BrokerConfig(_Group):
+    active: Literal["paper", "dhan", "kite", "groww"] = "paper"
+    cost_schedule: str = "dhan"
+
+
+class DataConfig(_Group):
+    quote_providers: list[str] = Field(default_factory=lambda: ["angel", "fyers", "upstox", "nse_eod"])
+    rate_limit_per_sec: float = 1
+
+
+class RiskConfig(_Group):
+    mode: Literal["paper", "live"] = "paper"
+    kill_switch: bool = False
+    max_orders_per_day: int = Field(default=6, ge=0)
+    max_inr_per_day: int = Field(default=100000, ge=0)
+    max_single_order_inr: int = Field(default=50000, ge=0)
+    live_min_paper_days: int = 30
+    paper_days_completed: int = 0
+    static_ip_registered: bool = False
+    kill_switch_tested: bool = False
+    live_confirmation_phrase: str = "ENABLE LIVE"
+
+
+class QuietHours(_Group):
+    start: time
+    end: time
+
+
+class NotificationsConfig(_Group):
+    channels: list[Literal["telegram", "email", "discord"]] = Field(default_factory=lambda: ["telegram"])
+    events: list[str] = Field(default_factory=list)
+    quiet_hours: QuietHours | None = None
+
+
+class StrategyLabConfig(_Group):
+    unlock_holdings_inr: int = 300000
+    collateral_use_fraction: float = 0.5
+    daily_stop_pct: float = 1.0
+    daily_target_pct: float = 3.0
+    weekly_dd_halt_pct: float = 3
+    monthly_dd_halt_pct: float = 6
+    max_trades_per_day: int = 3
+    no_new_entries_after: time = time(14, 45)
+    square_off_time: time = time(15, 15)
+    event_blackout_dates: list[date] = Field(default_factory=list)
+
+
+class TimeoutConfig(_Group):
+    default: float = 8
+
+
+class RetryConfig(_Group):
+    max_attempts: int = Field(default=3, ge=1)
+    backoff_base_ms: int = 500
+    backoff_max_ms: int = 8000
+
+
+class BreakerConfig(_Group):
+    failure_threshold: int = Field(default=5, ge=1)
+    window_sec: int = 120
+    cooldown_sec: int = 60
+    probe_calls: int = Field(default=1, ge=1)
+
+
+class ResilienceConfig(_Group):
+    timeout_sec: TimeoutConfig = Field(default_factory=TimeoutConfig)
+    retry: RetryConfig = Field(default_factory=RetryConfig)
+    breaker: BreakerConfig = Field(default_factory=BreakerConfig)
+    on_stale_data: Literal["skip_and_alert"] = "skip_and_alert"
+
+
+class ProviderLimit(_Group):
+    per_sec: float = 1
+    burst: int = 1
+
+
+class ApiLimit(_Group):
+    login_per_min: int = 5
+    write_per_min: int = 60
+
+
+class LockoutConfig(_Group):
+    minutes: int = 15
+    failures: int = 5
+
+
+class RateLimitConfig(_Group):
+    providers: dict[str, ProviderLimit] = Field(default_factory=dict)
+    api: ApiLimit = Field(default_factory=ApiLimit)
+    lockout: LockoutConfig = Field(default_factory=LockoutConfig)
+
+
+class CacheConfig(_Group):
+    ttl_config_sec: int = 10
+    ttl_calendar_sec: int = 3600
+    ttl_metrics_sec: int = 300
+
+
+class AuthConfig(_Group):
+    session_idle_min: int = 30
+    session_absolute_hours: int = 12
+    totp_enabled: bool = False
+    viewer_enabled: bool = False
+    password_hash: Literal["argon2id"] = "argon2id"
+    cookie_secure: bool = False
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+
+
+class LoggingConfig(_Group):
+    secret_patterns: list[str] = Field(
+        default_factory=lambda: ["password", "secret", "token", "api_key", "authorization"]
+    )
+
+
+class WorkerConfig(_Group):
+    leader_lock_key: int = 1001
+
+
+class AppConfig(_Group):
+    market: MarketConfig = Field(default_factory=MarketConfig)
+    sip: SipConfig = Field(default_factory=SipConfig)
+    basket: BasketConfig = Field(default_factory=BasketConfig)
+    schedule: ScheduleConfig = Field(default_factory=ScheduleConfig)
+    dip_rules: DipRulesConfig = Field(default_factory=DipRulesConfig)
+    execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
+    ml: MlConfig = Field(default_factory=MlConfig)
+    broker: BrokerConfig = Field(default_factory=BrokerConfig)
+    data: DataConfig = Field(default_factory=DataConfig)
+    risk: RiskConfig = Field(default_factory=RiskConfig)
+    notifications: NotificationsConfig = Field(default_factory=NotificationsConfig)
+    strategy_lab: StrategyLabConfig = Field(default_factory=StrategyLabConfig)
+    resilience: ResilienceConfig = Field(default_factory=ResilienceConfig)
+    ratelimit: RateLimitConfig = Field(default_factory=RateLimitConfig)
+    cache: CacheConfig = Field(default_factory=CacheConfig)
+    auth: AuthConfig = Field(default_factory=AuthConfig)
+    logging: LoggingConfig = Field(default_factory=LoggingConfig)
+    worker: WorkerConfig = Field(default_factory=WorkerConfig)
