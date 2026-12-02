@@ -60,6 +60,7 @@ class Container:
     engine: object | None
     replay: ReplayHarness = field(default_factory=ReplayHarness)
     session_factory: object | None = None
+    universe: object | None = None
 
     async def ping(self) -> bool:
         if self.engine is None:
@@ -174,6 +175,14 @@ def build_container(
             config_version=None,
         )
 
+    if settings.storage == "memory":
+        from app.adapters.memory.etf import MemoryEtfRepo
+
+        universe = MemoryEtfRepo(created_at=clock.now_utc())
+    else:
+        from app.adapters.db.etf_repo import PgEtfRepo
+
+        universe = PgEtfRepo(factory)
     return Container(
         settings=settings,
         clock=clock,
@@ -191,4 +200,5 @@ def build_container(
         write_limiter=WindowLimiter(clock),
         engine=engine,
         session_factory=factory,
+        universe=universe,
     )

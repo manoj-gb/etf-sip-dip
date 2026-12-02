@@ -135,6 +135,16 @@ class DataConfig(_Group):
     rate_limit_per_sec: float = 1
 
 
+class ScreenerConfig(_Group):
+    benchmark_index: str = "Nifty 50"
+    risk_free_rate: str = "0.065"
+    trading_days_per_year: int = Field(default=252, ge=1)
+    liquidity_floor_inr: int = Field(default=10_000_000, ge=0)
+    stale_after_hours: int = Field(default=36, ge=1)
+    compare_limit: int = Field(default=4, ge=1)
+    data_dir: str = ""
+
+
 class RiskConfig(_Group):
     mode: Literal["paper", "live"] = "paper"
     kill_switch: bool = False
@@ -253,6 +263,7 @@ class AppConfig(_Group):
     ml: MlConfig = Field(default_factory=MlConfig)
     broker: BrokerConfig = Field(default_factory=BrokerConfig)
     data: DataConfig = Field(default_factory=DataConfig)
+    screener: ScreenerConfig = Field(default_factory=ScreenerConfig)
     risk: RiskConfig = Field(default_factory=RiskConfig)
     notifications: NotificationsConfig = Field(default_factory=NotificationsConfig)
     strategy_lab: StrategyLabConfig = Field(default_factory=StrategyLabConfig)

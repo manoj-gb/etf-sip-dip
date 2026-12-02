@@ -99,6 +99,17 @@ Resolution: defaults -> `config/config.yaml` -> `.env` (secrets only) -> DB over
 | broker.cost_schedule | dhan | Selects `broker_cost_schedules` row |
 | data.quote_providers | [angel, fyers, upstox, nse_eod] | Ordered fallback |
 | data.rate_limit_per_sec | provider-specific | |
+
+## screener
+| Key | Default | Meaning |
+|---|---|---|
+| benchmark_index | Nifty 50 | Beta and alpha benchmark |
+| risk_free_rate | 0.065 | Annual rate as a decimal string |
+| trading_days_per_year | 252 | Annualisation sessions |
+| liquidity_floor_inr | 10000000 | Thin-liquidity flag, rupees |
+| stale_after_hours | 36 | Banner after this age, or after a failed ingest |
+| compare_limit | 4 | Maximum symbols in one comparison |
+| data_dir | empty | Saved NSE/AMFI/index files. Empty does not call those sites |
 | (env) DHAN_CLIENT_ID, DHAN_TOTP_SECRET, ANGEL_*, FYERS_*, UPSTOX_*, TYPESAFE_API_KEY | | Secrets |
 
 ## risk

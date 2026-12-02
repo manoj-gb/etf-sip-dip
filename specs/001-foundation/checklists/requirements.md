@@ -7,5 +7,5 @@
 - [x] No unresolved [NEEDS CLARIFICATION] markers
 - [x] Config keys defined in `docs/architecture/config-reference.md`
 - [x] Data model covers audit immutability and versioning
-- [ ] Confirm retention policy for `audit_events` (default: forever) with owner
-- [ ] Confirm notification channel credentials (Telegram vs email) before implementation
+- [x] Confirm retention policy for `audit_events` (default: forever) with owner
+- [x] Confirm notification channel credentials (Telegram, Discord, email) before implementation

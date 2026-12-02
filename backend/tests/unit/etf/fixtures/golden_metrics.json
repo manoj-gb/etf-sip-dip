@@ -1,0 +1,29 @@
+{
+  "comment": "10 closes, 9 daily moves. Risk-free 6.5%. Windows use the full 9 sessions. Percents are rounded half up to 6 decimal places. Ratios use the same rounding. Traded value is INR to 2 decimal places.",
+  "closes": ["100", "102", "101", "103", "104", "100", "106", "108", "107", "110"],
+  "benchmark": ["50", "51", "50", "52", "52", "49", "51", "53", "52", "54"],
+  "traded_values": ["1000.50", "2000", "3000.25"],
+  "sessions": 9,
+  "sma_window": 3,
+  "traded_sessions": 3,
+  "risk_free_annual": "0.065",
+  "trading_days_per_year": 252,
+  "expected": {
+    "return_1d_pct": "2.803738",
+    "return_window_pct": "10.000000",
+    "cagr_pct": "1342.099361",
+    "volatility_pct": "43.805399",
+    "sharpe": "6.117070",
+    "sortino": "12.426444",
+    "max_drawdown_pct": "-3.846154",
+    "sma_distance_pct": "1.538462",
+    "dip_frequency_pct": "33.333333",
+    "beta": "0.714138",
+    "alpha_pct": "795.560922",
+    "tracking_difference_pct": "2.000000",
+    "tracking_error_pct": "24.597173",
+    "week52_position": "1.000000",
+    "premium_pct": "5.000000",
+    "avg_traded_value_inr": "2000.25"
+  }
+}

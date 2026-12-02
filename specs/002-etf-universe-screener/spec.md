@@ -8,7 +8,7 @@
 
 ### User Story 1 - Find ETFs by filters (P1)
 Investor filters by category, AUM, expense ratio, tracking error, liquidity, returns and risk, and sorts results.
-**Independent Test**: Seed 20 ETFs; filter `category=smallcap AND expense_ratio<0.3 AND avg_traded_value_3m>1cr`; result equals expected set.
+**Independent Test**: Seed ETFs from the NSE list; filter `category=EQUITY` and search the exchange Underlying Key (for example `Smallcap`) with `expense_ratio<0.3` and `avg_traded_value_3m>1cr`; result equals that set.
 **Acceptance**: 1. **Given** filters, **When** applied, **Then** only matching ETFs are shown with count. 2. **Given** a sort column, **Then** order is correct and stable. 3. **Given** no matches, **Then** an empty state lists active filters.
 
 ### User Story 2 - Inspect an ETF (P1)
@@ -20,7 +20,7 @@ Compare up to 4 ETFs side by side; "Add to basket" sends selection to SIP Plan.
 **Acceptance**: 1. **Given** 5 selected, **Then** the 5th is refused with a message. 2. **Given** add-to-basket, **Then** SIP Plan basket draft includes ETF with default weight 0 awaiting user input.
 
 ### User Story 4 - Saved and preset screens (P2)
-Presets: Low-cost index, Liquid smallcap, Low tracking error. User can save/rename/delete screens.
+Presets: Low-cost index (NSE category EQUITY, low expense), Liquid smallcap (NSE category EQUITY plus the exchange underlying name), Low tracking error. User can save/rename/delete screens.
 
 ### User Story 5 - Data stays fresh and traceable (P2)
 Daily jobs ingest ETF list, prices, iNAV, expense ratio, index history; metrics recomputed; failures are visible.
@@ -33,7 +33,7 @@ Daily jobs ingest ETF list, prices, iNAV, expense ratio, index history; metrics 
 - Index data missing: tracking error shown as n/a.
 
 ## Requirements
-- **FR-001**: Maintain ETF universe from NSE ETF list and broker instrument master; categories: large, mid, small, micro cap, sectoral, thematic, factor, gold/silver, debt/liquid, international.
+- **FR-001**: Maintain the ETF universe from the NSE ETF list and the broker instrument master. `category` is the NSE column `ETF Underlying` as published (`EQUITY`, `DEBT`, `COMMODITY`, `GLOBAL INDICES`). The benchmark is the NSE column `Underlying Key` (for example `Nifty Smallcap 250`, `GOLD`). Do not derive a second cap-size or sector taxonomy. A stored `category_override` is kept on the next ingest.
 - **FR-002**: Store daily OHLCV, iNAV, AUM, expense ratio, underlying index, AMC.
 - **FR-003**: Compute and expose metrics per `data-model.md` (returns 1D..5Y CAGR, volatility, beta, alpha, Sharpe, Sortino, max drawdown, tracking error, tracking difference, premium/discount, liquidity, SMA distances, 52w range, dip frequency).
 - **FR-004**: Filter by any metric with ranges and multi-select; sort; paginate; export CSV.

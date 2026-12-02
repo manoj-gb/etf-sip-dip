@@ -1,6 +1,6 @@
 # Getting started
 
-How to run the foundation API on this machine and open Swagger. The product UI is not built yet. `http://localhost:5173` is a placeholder page.
+How to run the foundation API on this machine and open Swagger. `http://localhost:5173` is the ETF screener. Other product pages are not built yet.
 
 You need Python 3.12 and Docker. Commands below are PowerShell, run from the repo root unless a step says otherwise.
 
@@ -40,7 +40,7 @@ docker compose up -d --build
 | http://localhost:8000/docs | Swagger UI |
 | http://localhost:8000/redoc | Same API in the other docs layout |
 | http://localhost:8000/openapi.json | Raw OpenAPI spec |
-| http://localhost:5173 | Placeholder web page |
+| http://localhost:5173 | ETF screener. Log in with `ADMIN_PASSWORD`. The page proxies `/api` to the API, so the session cookie stays on this host. |
 
 Stop it with `docker compose down`. That keeps the database volume. `docker compose down -v` deletes the database volume too.
 

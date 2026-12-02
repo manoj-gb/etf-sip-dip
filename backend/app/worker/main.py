@@ -16,7 +16,9 @@ async def _execute(container: object, name: str) -> str:
     calendar = await container.calendar.snapshot()
 
     async def handler(_ctx: object) -> None:
-        return None
+        from app.application.etf.jobs import run_scheduled
+
+        await run_scheduled(container, name)
 
     return await run_job(
         name,

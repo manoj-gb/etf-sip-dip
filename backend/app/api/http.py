@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import JSONResponse, PlainTextResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.application.config_alerts import format_config_change_message
 from app.application.run_job import DatabaseUnavailable, run_job
@@ -21,22 +21,22 @@ COOKIE = "insider_session"
 
 
 class LoginBody(BaseModel):
-    password: str
-    totp: str | None = None
+    password: str = Field(description="ADMIN_PASSWORD, or VIEWER_PASSWORD when that one is set.")
+    totp: str | None = Field(default=None, description="Six-digit code. Required only when TOTP_SECRET is set.")
 
 
 class ConfigBody(BaseModel):
-    changes: dict
-    reason: str | None = None
+    changes: dict = Field(description="Partial config groups merged over config.yaml.")
+    reason: str | None = Field(default=None, description="Stored on the config version and the audit event.")
 
 
 class KillBody(BaseModel):
-    enabled: bool
+    enabled: bool = Field(description="True blocks new decisions.")
 
 
 class ModeBody(BaseModel):
-    mode: str
-    confirmation: str | None = None
+    mode: str = Field(description="paper or live.")
+    confirmation: str | None = Field(default=None, description="Required phrase when switching to live.")
 
 
 def _container(request: Request):
@@ -98,8 +98,9 @@ async def _audit_config(container, principal: dict, version: ConfigVersion) -> N
     await container.notifier.send("config_change", format_config_change_message(version))
 
 
-@router.post("/auth/login")
+@router.post("/auth/login", tags=["Auth"], summary="Log in")
 async def login(body: LoginBody, request: Request, response: Response) -> dict:
+    """Check the password and set the insider_session cookie. Returns owner or viewer."""
     from app.application.auth import AuthFailed
 
     container = _container(request)
@@ -122,19 +123,21 @@ async def login(body: LoginBody, request: Request, response: Response) -> dict:
     return {"role": role}
 
 
-@router.get("/config")
+@router.get("/config", tags=["Config"], summary="Read the effective config")
 async def get_config(request: Request, _user: dict = Depends(require_user)) -> dict:
+    """The merged config the process is using. Secrets are masked."""
     cfg = await _container(request).config.effective()
     return cfg.model_dump(mode="json")
 
 
-@router.put("/config")
+@router.put("/config", tags=["Config"], summary="Save a config change")
 async def put_config(
     body: ConfigBody,
     request: Request,
-    dry_run: bool = False,
+    dry_run: bool = Query(default=False, description="Validate only. Does not store a version."),
     principal: dict = Depends(require_owner),
 ) -> Response:
+    """Merge a partial change and store a new version. dry_run=true validates and does not save."""
     container = _container(request)
     try:
         version = await container.config.save(
@@ -147,14 +150,20 @@ async def put_config(
     return JSONResponse(_version(version), status_code=status)
 
 
-@router.get("/config/versions")
+@router.get("/config/versions", tags=["Config"], summary="List config versions")
 async def config_versions(request: Request, _user: dict = Depends(require_user)) -> list:
+    """Every saved config change, newest last."""
     rows = await _container(request).config.history()
     return [_version(row) for row in rows]
 
 
-@router.post("/config/versions/{version_id}/rollback")
+@router.post(
+    "/config/versions/{version_id}/rollback",
+    tags=["Config"],
+    summary="Restore a previous config version",
+)
 async def rollback(version_id: int, request: Request, principal: dict = Depends(require_owner)) -> Response:
+    """Copy that version back into effect and record it as a new version."""
     container = _container(request)
     try:
         version = await container.config.rollback(version_id, actor=principal["role"])
@@ -166,14 +175,16 @@ async def rollback(version_id: int, request: Request, principal: dict = Depends(
     return JSONResponse(_version(version), status_code=201)
 
 
-@router.get("/config/export")
+@router.get("/config/export", tags=["Config"], summary="Download config as YAML")
 async def export_config(request: Request, _user: dict = Depends(require_user)) -> PlainTextResponse:
+    """The effective config as YAML. Secret values are left out."""
     text = await _container(request).config.export_yaml()
     return PlainTextResponse(text, media_type="application/yaml")
 
 
-@router.post("/config/import")
+@router.post("/config/import", tags=["Config"], summary="Replace config from YAML")
 async def import_config(request: Request, principal: dict = Depends(require_owner)) -> Response:
+    """Validate a YAML body the same way a save does, then store it as a new version."""
     container = _container(request)
     raw = (await request.body()).decode()
     try:
@@ -184,18 +195,19 @@ async def import_config(request: Request, principal: dict = Depends(require_owne
     return JSONResponse(_version(version))
 
 
-@router.get("/audit")
+@router.get("/audit", tags=["Audit"], summary="Read the audit log")
 async def query_audit(
     request: Request,
-    start: datetime | None = Query(default=None, alias="from"),
-    end: datetime | None = Query(default=None, alias="to"),
-    event_type: str | None = None,
-    entity_id: str | None = None,
-    correlation_id: str | None = None,
-    cursor: int | None = None,
-    limit: int = Query(default=100, le=500),
+    start: datetime | None = Query(default=None, alias="from", description="Inclusive start, UTC."),
+    end: datetime | None = Query(default=None, alias="to", description="Inclusive end, UTC."),
+    event_type: str | None = Query(default=None, description="Exact event type, such as config.changed."),
+    entity_id: str | None = Query(default=None, description="Id of the entity the event is about."),
+    correlation_id: str | None = Query(default=None, description="Request id shared by events from one call."),
+    cursor: int | None = Query(default=None, description="Return rows after this audit id."),
+    limit: int = Query(default=100, le=500, description="Page size. Maximum 500."),
     _user: dict = Depends(require_user),
 ) -> dict:
+    """Append-only events. Rows are never updated or deleted."""
     items, next_cursor = await _container(request).audit.query(
         start=start,
         end=end,
@@ -240,8 +252,9 @@ def _next_run(name: str, cfg, now, calendar) -> datetime:
     return candidate
 
 
-@router.get("/jobs")
+@router.get("/jobs", tags=["Jobs"], summary="List scheduled jobs")
 async def list_jobs(request: Request, _user: dict = Depends(require_user)) -> list:
+    """Each job's clock time, next run, and the status of its last run."""
     container = _container(request)
     cfg = await container.config.effective()
     calendar = await container.calendar.snapshot()
@@ -268,8 +281,9 @@ async def list_jobs(request: Request, _user: dict = Depends(require_user)) -> li
     return items
 
 
-@router.post("/jobs/{name}/run")
+@router.post("/jobs/{name}/run", tags=["Jobs"], summary="Run one job now")
 async def run_named_job(name: str, request: Request, _user: dict = Depends(require_owner)) -> Response:
+    """Owner only. eod_data loads saved ETF files. metrics_refresh recomputes screener numbers."""
     container = _container(request)
     cfg = await container.config.effective()
     if cfg.risk.mode == "live" and not checklist_green(cfg):
@@ -280,7 +294,9 @@ async def run_named_job(name: str, request: Request, _user: dict = Depends(requi
     calendar = await container.calendar.snapshot()
 
     async def handler(_ctx: object) -> None:
-        return None
+        from app.application.etf.jobs import run_scheduled
+
+        await run_scheduled(container, name)
 
     try:
         result = await run_job(
@@ -299,12 +315,13 @@ async def run_named_job(name: str, request: Request, _user: dict = Depends(requi
     return JSONResponse({"status": result}, status_code=status)
 
 
-@router.get("/calendar")
+@router.get("/calendar", tags=["Calendar"], summary="Trading days in a month")
 async def get_calendar(
     request: Request,
-    month: str = Query(..., examples=["2026-11"]),
+    month: str = Query(..., examples=["2026-11"], description="Year and month, YYYY-MM."),
     _user: dict = Depends(require_user),
 ) -> list:
+    """One row per day. is_trading_day follows the holiday calendar in config."""
     year_text, month_text = month.split("-")
     calendar = await _container(request).calendar.snapshot()
     days = calendar.trading_days_in_month(int(year_text), int(month_text))
@@ -327,8 +344,9 @@ async def get_calendar(
     return payload
 
 
-@router.put("/risk/kill-switch")
+@router.put("/risk/kill-switch", tags=["Risk"], summary="Turn the kill switch on or off")
 async def kill_switch(body: KillBody, request: Request, principal: dict = Depends(require_owner)) -> dict:
+    """Owner only. While enabled, the engine does not make new decisions."""
     container = _container(request)
     try:
         version = await container.config.save(
@@ -343,14 +361,16 @@ async def kill_switch(body: KillBody, request: Request, principal: dict = Depend
     return {"enabled": body.enabled}
 
 
-@router.get("/risk/live-checklist")
+@router.get("/risk/live-checklist", tags=["Risk"], summary="Read the live-trading checklist")
 async def live_checklist(request: Request, _user: dict = Depends(require_user)) -> dict:
+    """Each check that must be green before the mode can leave paper."""
     cfg = await _container(request).config.effective()
     return checklist_view(cfg)
 
 
-@router.put("/risk/mode")
+@router.put("/risk/mode", tags=["Risk"], summary="Switch between paper and live")
 async def set_mode(body: ModeBody, request: Request, principal: dict = Depends(require_owner)) -> Response:
+    """Live is refused until every checklist item is green and the confirmation phrase matches."""
     container = _container(request)
     cfg = await container.config.effective()
     if body.mode == "live":
@@ -390,19 +410,22 @@ async def _readiness(container) -> dict:
     }
 
 
-@router.get("/health/live")
+@router.get("/health/live", tags=["Health"], summary="Liveness")
 async def liveness() -> dict:
+    """The process is up. Does not check the database."""
     return {"status": "ok"}
 
 
-@router.get("/health/ready")
+@router.get("/health/ready", tags=["Health"], summary="Readiness")
 async def readiness(request: Request) -> JSONResponse:
+    """Database, scheduler, and broker circuit breakers. 503 when the database is down."""
     body = await _readiness(_container(request))
     return JSONResponse(body, status_code=200 if body["db"] else 503)
 
 
-@router.get("/health")
+@router.get("/health", tags=["Health"], summary="Health")
 async def health(request: Request) -> dict:
+    """Same body as readiness, always returned with status 200."""
     return await _readiness(_container(request))
 
 
@@ -456,7 +479,10 @@ async def touch_session(request: Request, call_next):
 
 
 def include_routes(app) -> None:
+    from app.api.etf import router as etf_router
+
     app.include_router(router, prefix="/api/v1")
+    app.include_router(etf_router, prefix="/api/v1")
     app.middleware("http")(touch_session)
     app.middleware("http")(rate_limit_middleware)
     app.middleware("http")(correlation_middleware)

@@ -1,7 +1,7 @@
 # Data Model: ETF Universe and Screener
 
 ## etfs
-id PK; symbol (unique); isin; name; amc; category enum; underlying_index_id FK; listing_date; status enum(active, suspended, delisted); category_override bool; created_at.
+id PK; symbol (unique); isin; name; amc; category text (NSE `ETF Underlying`, stored as published); underlying_index_id FK; listing_date; status enum(active, suspended, delisted); category_override bool; created_at.
 
 ## etf_daily_bars
 etf_id FK; date; open, high, low, close, adj_close (numeric); volume bigint; traded_value numeric; source; PK(etf_id, date).
@@ -27,6 +27,9 @@ key; label; unit; type; filterable; sortable; direction_good (higher/lower); des
 id; name; filters jsonb; sort jsonb; is_preset bool; created_at.
 
 ## ingest_runs
-id; source; date; status; rows; error; started_at; finished_at.
+id; source; trading_date; status; rows; error; started_at; finished_at.
+
+## basket_draft
+symbol PK, references etfs.symbol; target_weight numeric default 0; added_at. Written by add-to-basket. The SIP plan (spec 003) reads it.
 
 Relationships: bars/inav/fundamentals/metrics -> etfs; etfs -> indices.

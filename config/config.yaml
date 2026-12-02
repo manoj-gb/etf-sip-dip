@@ -201,6 +201,22 @@ data:
   # Fallback requests per second when a provider has no entry under ratelimit.providers.
   rate_limit_per_sec: 1
 
+screener:
+  # Index used for beta and alpha. Tracking error uses each ETF's own underlying index.
+  benchmark_index: Nifty 50
+  # Annual risk-free rate for Sharpe, Sortino, and Jensen alpha. Decimal string, not a float.
+  risk_free_rate: "0.065"
+  # Sessions in one year for annualised metrics.
+  trading_days_per_year: 252
+  # Average traded value below this, in rupees, raises the thin-liquidity flag.
+  liquidity_floor_inr: 10000000
+  # Metrics older than this many hours are marked stale.
+  stale_after_hours: 36
+  # Maximum ETFs in one comparison.
+  compare_limit: 4
+  # Directory of saved NSE/AMFI/index files, relative to the config directory. Empty skips the download.
+  data_dir: ""
+
 risk:
   # paper or live. Live also needs the checklist and the typed confirmation.
   mode: paper

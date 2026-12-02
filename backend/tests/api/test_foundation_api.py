@@ -93,3 +93,23 @@ async def test_viewer_is_read_only(client) -> None:
     )
     assert denied.status_code == 403
     assert (await client.get("/api/v1/config")).status_code == 200
+
+
+async def test_openapi_groups_the_routes(client) -> None:
+    spec = (await client.get("/openapi.json")).json()
+    names = [tag["name"] for tag in spec["tags"]]
+    assert names == [
+        "Health",
+        "Auth",
+        "Config",
+        "Audit",
+        "Jobs",
+        "Calendar",
+        "Risk",
+        "ETF screener",
+        "Saved screens",
+    ]
+    assert spec["paths"]["/api/v1/auth/login"]["post"]["tags"] == ["Auth"]
+    screen = spec["paths"]["/api/v1/etfs"]["post"]
+    assert screen["tags"] == ["ETF screener"]
+    assert "NSE" in screen["description"]
