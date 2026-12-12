@@ -49,13 +49,17 @@ class MemoryMlRepo:
         return None
 
     def save_prediction(self, row: dict) -> dict:
-        for existing in self.predictions:
+        for index, existing in enumerate(self.predictions):
             if (
                 existing["model"] == row["model"]
                 and existing["symbol"] == row["symbol"]
                 and existing["as_of"] == row["as_of"]
                 and existing["horizon_days"] == row["horizon_days"]
             ):
+                if existing.get("p_up") is None and row.get("p_up") is not None:
+                    stored = {**row, "id": existing["id"]}
+                    self.predictions[index] = stored
+                    return stored
                 return existing
         stored = {**row, "id": len(self.predictions) + 1}
         self.predictions.append(stored)

@@ -71,6 +71,8 @@ async def predict_for_decision(
                 "meta": meta,
                 "created_at": container.clock.now_utc().isoformat(),
             }
+            if key == "jev" and row["p_up"] is not None:
+                container.ml.remember_jev_quote(symbol, row["as_of"], row["horizon_days"], row)
             stored.append(row if decision is None else container.ml.save_prediction(row))
     return stored
 
