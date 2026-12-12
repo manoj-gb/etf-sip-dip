@@ -5,7 +5,16 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from app.application.backtest.run_backtest import BacktestError, _align, _index, _load, _rules, _weights, _xirr
+from app.application.backtest.run_backtest import (
+    BacktestError,
+    _align,
+    _dip_rules,
+    _index,
+    _load,
+    _rules,
+    _weights,
+    _xirr,
+)
 from app.domain.backtest.simulator import simulate
 from app.domain.backtest.sweep import degradation_pp, degraded, grid_cells, split_dates
 from app.domain.costs.schedule import schedule_for
@@ -43,13 +52,17 @@ async def execute_sweep(container, sweep_id: int) -> None:
         cells = []
         for params in grid_cells(sweep["grid"]):
             try:
-                rules = _rules(cfg, {**(base.get("dip_overrides") or {}), **params})
+                overrides = {**(base.get("dip_overrides") or {}), **params}
+                dip_rules = _dip_rules(cfg, overrides)
+                rules = _rules(cfg, overrides)
                 in_path = simulate(
                     [bar for bar in bars if bar.day in train_set],
                     weights,
                     rules,
                     budget,
                     slippage_bps=cfg.paper.slippage_bps,
+                    reference_kind=dip_rules.reference_price,
+                    sma_n=dip_rules.sma_n,
                     **common,
                 )
                 out_path = simulate(
@@ -58,6 +71,8 @@ async def execute_sweep(container, sweep_id: int) -> None:
                     rules,
                     budget,
                     slippage_bps=cfg.paper.slippage_bps,
+                    reference_kind=dip_rules.reference_price,
+                    sma_n=dip_rules.sma_n,
                     **common,
                 )
                 in_rate = _xirr(in_path)

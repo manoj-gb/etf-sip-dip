@@ -79,10 +79,15 @@ def _align(series: dict[str, list[Bar]], start: date, end: date, index: list[tup
     return bars, truncated, flagged
 
 
-def _rules(cfg, overrides: dict | None):
+def _dip_rules(cfg, overrides: dict | None):
+    dip = cfg.dip_rules
     if overrides:
-        cfg = cfg.model_copy(update={"dip_rules": cfg.dip_rules.model_copy(update=overrides)})
-    return rules_from(cfg, None)
+        dip = dip.model_copy(update=overrides)
+    return dip
+
+
+def _rules(cfg, overrides: dict | None):
+    return rules_from(cfg.model_copy(update={"dip_rules": _dip_rules(cfg, overrides)}), None)
 
 
 def _excess(left: PathResult, right: PathResult) -> list[Decimal]:
@@ -125,8 +130,10 @@ async def execute_run(container, run_id: int) -> None:
             "data_hash": series_hash(bars),
             "index_proxy": {"enabled": enabled, "symbol": index_name, "flagged": flagged},
             "decision_price_proxy": snapshot["decision_price_proxy"],
+            "intraday_fallback": proxy == "intraday",
         }
         await repo.update_run(run_id, data_window=window, progress=Decimal("0.3"))
+        dip_rules = _dip_rules(cfg, snapshot.get("dip_overrides"))
         rules = _rules(cfg, snapshot.get("dip_overrides"))
         proxy = snapshot["decision_price_proxy"]
         blend = Decimal(str(cfg.backtest.open_close_blend))
@@ -138,7 +145,16 @@ async def execute_run(container, run_id: int) -> None:
         except KeyError as exc:
             raise BacktestError("unknown_schedule") from exc
         common["schedule"] = schedule
-        dip = simulate(bars, weights, rules, budget, slippage_bps=slippage, **common)
+        dip = simulate(
+            bars,
+            weights,
+            rules,
+            budget,
+            slippage_bps=slippage,
+            reference_kind=dip_rules.reference_price,
+            sma_n=dip_rules.sma_n,
+            **common,
+        )
         paths = {"dip_sip": dip}
         model = snapshot.get("include_ml_gating_model")
         if model:
@@ -146,7 +162,15 @@ async def execute_run(container, run_id: int) -> None:
             days = {bar.day for bar in bars}
             votes = {day: votes_for_day(day, rows, model) for day in days}
             paths["ml_gated"] = simulate(
-                bars, weights, rules, budget, slippage_bps=slippage, votes_by_day=votes, **common
+                bars,
+                weights,
+                rules,
+                budget,
+                slippage_bps=slippage,
+                reference_kind=dip_rules.reference_price,
+                sma_n=dip_rules.sma_n,
+                votes_by_day=votes,
+                **common,
             )
         for kind in ("daily_sip", "fixed_day_sip", "lump_sum", "equal_weight_hold"):
             paths[kind] = run_benchmark(kind, bars, weights, budget, fixed_day=cfg.backtest.fixed_sip_day, **common)

@@ -60,12 +60,14 @@ def project(
     rate = _monthly_rate(cagr)
     monthly = Decimal(monthly_paise) / Decimal(100)
     corpus = Decimal(0)
+    balance = Decimal(0)
     invested = Decimal(0)
     ltcg = Decimal(0)
     stcg = Decimal(0)
     curve: list[int] = []
     for index in range(months):
         contribution = monthly * (Decimal(1) + step_up) ** (index // 12)
+        balance = balance * (Decimal(1) + rate) + contribution
         grown = contribution * (Decimal(1) + rate) ** (months - 1 - index)
         corpus += grown
         invested += contribution
@@ -74,7 +76,7 @@ def project(
             ltcg += gain
         else:
             stcg += gain
-        curve.append(_paise(corpus))
+        curve.append(_paise(balance))
     taxable = max(Decimal(0), ltcg - tax.exemption_inr)
     tax_rupees = (tax.stcg_rate * stcg + tax.ltcg_rate * taxable) * (Decimal(1) + tax.cess_rate)
     after = corpus - tax_rupees

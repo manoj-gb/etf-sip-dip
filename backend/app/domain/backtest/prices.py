@@ -17,11 +17,34 @@ class Bar:
     close_paise: int
 
 
-def decision_price(open_paise: int, close_paise: int, proxy: str, blend: Decimal) -> int:
+def decision_price(
+    open_paise: int,
+    close_paise: int,
+    proxy: str,
+    blend: Decimal,
+    *,
+    intraday_paise: int | None = None,
+) -> int:
     if proxy == "open_close_blend":
         value = Decimal(open_paise) + blend * Decimal(close_paise - open_paise)
         return int(value.to_integral_value(rounding=ROUND_HALF_UP))
+    if proxy == "intraday":
+        return close_paise if intraday_paise is None else intraday_paise
     return close_paise
+
+
+def reference_paise(kind: str, prior: tuple[Bar, ...] | list[Bar], today: Bar, sma_n: int) -> int | None:
+    if kind == "prev_close":
+        return None if not prior else prior[-1].close_paise
+    if kind == "open":
+        return today.open_paise
+    if kind == "vwap":
+        return None
+    window = list(prior)[-sma_n:]
+    if len(window) < sma_n:
+        return None
+    total = sum(bar.close_paise for bar in window)
+    return int(Decimal(total) / Decimal(len(window)))
 
 
 def extend_bars(

@@ -43,8 +43,16 @@ def make_labels(
             labels.append(Label(None, None, None))
             continue
         forward = end_price / buy_price - 1
+        if multiclass:
+            if forward > threshold:
+                labels.append(Label(True, "up", forward))  # pragma: allowlist secret
+            elif forward < -threshold:
+                labels.append(Label(False, "down", forward))  # pragma: allowlist secret
+            else:
+                labels.append(Label(None, "flat", forward))
+            continue
         up = forward > threshold
-        labels.append(Label(up, _name(forward, threshold, up, multiclass), forward))
+        labels.append(Label(up, _name(forward, threshold, up, False), forward))  # pragma: allowlist secret
     return labels
 
 

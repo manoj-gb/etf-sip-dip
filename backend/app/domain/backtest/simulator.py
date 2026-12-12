@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from app.domain.backtest.prices import Bar, by_day, decision_price
+from app.domain.backtest.prices import Bar, by_day, decision_price, reference_paise as leg_reference_paise
 from app.domain.costs.charges import charges
 from app.domain.costs.schedule import CostSchedule
+from app.domain.sip.carry import POOL, freeze
 from app.domain.sip.evaluate_day import evaluate_day
 from app.domain.sip.sizing import limit_price
 from app.domain.sip.state import DayInput, Leg, OrderIntent, Rules, Vote
@@ -59,6 +60,8 @@ def simulate(
     blend: Decimal,
     slippage_bps: int,
     schedule: CostSchedule | None,
+    reference_kind: str = "prev_close",
+    sma_n: int = 20,
     min_weight: Decimal = Decimal(0),
     max_weight: Decimal = Decimal(1),
     votes_by_day: dict[date, tuple[Vote, ...]] | None = None,
@@ -81,7 +84,7 @@ def simulate(
     invested = 0
     charges_paid = 0
     buy_days = 0
-    previous: dict[str, int] = {}
+    history: dict[str, list[Bar]] = {}
 
     for today, book in days:
         if month != (today.year, today.month):
@@ -92,7 +95,7 @@ def simulate(
         for symbol, weight in weights:
             bar = book.get(symbol)
             price = None if bar is None else decision_price(bar.open_paise, bar.close_paise, proxy, blend)
-            ref = previous.get(symbol)
+            ref = None if bar is None else leg_reference_paise(reference_kind, history.get(symbol, ()), bar, sma_n)
             held = holdings.get(symbol, 0)
             legs.append(
                 Leg(
@@ -124,32 +127,36 @@ def simulate(
         orders.append(result.orders)
         if result.verdict in {"BUY", "FORCED_BUY"}:
             buy_days += 1
-        adjustment = 0
+        carry_map = dict(result.carry_after)
+        carry_key = POOL if rules.scope != "per_etf" else None
         for order in result.orders:
             quote = next(leg.ltp_paise for leg in legs if leg.symbol == order.symbol)
             assert quote is not None
             filled = _fill(quote, order.limit_price_paise, slippage_bps)
             if filled is None or order.qty <= 0:
-                adjustment += order.spend_paise
-                continue
-            amount = order.qty * filled
-            fee = 0 if schedule is None else charges("buy", amount, schedule).total_paise
-            charges_paid += fee
-            holdings[order.symbol] = holdings.get(order.symbol, 0) + order.qty
-            cost[order.symbol] = cost.get(order.symbol, 0) + amount
-            adjustment += order.spend_paise - amount - fee
-            trades.append(Trade(today, order.symbol, order.qty, filled, amount, fee, result.verdict))
-        carry = result.carry_after
+                refund = order.spend_paise
+            else:
+                amount = order.qty * filled
+                fee = 0 if schedule is None else charges("buy", amount, schedule).total_paise
+                charges_paid += fee
+                holdings[order.symbol] = holdings.get(order.symbol, 0) + order.qty
+                cost[order.symbol] = cost.get(order.symbol, 0) + amount
+                refund = order.spend_paise - amount - fee
+                trades.append(Trade(today, order.symbol, order.qty, filled, amount, fee, result.verdict))
+            if refund > 0:
+                key = carry_key if carry_key is not None else order.symbol
+                carry_map[key] = carry_map.get(key, 0) + refund
+        carry = freeze(carry_map)
         accrued = result.accrued_paise
         deployed += result.spent_paise
         invested += result.quota_paise
-        idle = sum(amount for _key, amount in carry) + adjustment
+        idle = sum(amount for _key, amount in carry)
         mark = 0
         for symbol, _weight in weights:
             bar = book.get(symbol)
             if bar is not None:
                 mark += holdings.get(symbol, 0) * bar.close_paise
-                previous[symbol] = bar.close_paise
+                history.setdefault(symbol, []).append(bar)
         equity.append((today, mark + idle))
         flows.append((today, -result.quota_paise))
         carry_samples.append(max(idle, 0))

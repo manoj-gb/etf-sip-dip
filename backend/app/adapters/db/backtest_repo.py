@@ -8,6 +8,8 @@ from decimal import Decimal
 
 from sqlalchemy import text
 
+from app.application.backtest.present import money
+
 
 def _dump(value: object) -> str:
     return json.dumps(value, default=_json)
@@ -209,6 +211,9 @@ class PgBacktestRepo:
                     "amount_paise": item["amount_paise"],
                     "charges_paise": item["charges_paise"],
                     "reason": item["reason"],
+                    "price_inr": money(item["price_paise"]),
+                    "amount_inr": money(item["amount_paise"]),
+                    "charges_inr": money(item["charges_paise"]),
                 }
                 for item in trades
             ],

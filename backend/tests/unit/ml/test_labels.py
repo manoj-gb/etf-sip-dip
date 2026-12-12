@@ -54,7 +54,7 @@ def test_multiclass_splits_down_flat_and_up() -> None:
     buys = [Decimal("100")] * 4
     labels = make_labels(closes, buys, horizon=1, threshold_pct=5, multiclass=True)
     assert [item.label for item in labels] == ["up", "down", "flat", None]
-    assert labels[2].up is False
+    assert labels[2].up is None
 
 
 def test_closes_and_buy_prices_must_be_the_same_length() -> None:
