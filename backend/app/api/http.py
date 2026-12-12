@@ -488,6 +488,7 @@ async def touch_session(request: Request, call_next):
 
 
 def include_routes(app) -> None:
+    from app.api.backtests import router as backtest_router
     from app.api.etf import router as etf_router
     from app.api.ml import router as ml_router
     from app.api.sip import router as sip_router
@@ -496,6 +497,7 @@ def include_routes(app) -> None:
     app.include_router(etf_router, prefix="/api/v1")
     app.include_router(sip_router, prefix="/api/v1")
     app.include_router(ml_router, prefix="/api/v1")
+    app.include_router(backtest_router, prefix="/api/v1")
     app.middleware("http")(touch_session)
     app.middleware("http")(rate_limit_middleware)
     app.middleware("http")(correlation_middleware)

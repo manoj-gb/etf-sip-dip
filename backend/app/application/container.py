@@ -67,6 +67,7 @@ class Container:
     market: object | None = None
     ml: object | None = None
     jev: object | None = None
+    backtest: object | None = None
 
     async def ping(self) -> bool:
         if self.engine is None:
@@ -124,6 +125,16 @@ def build_broker(active: str) -> object:
     if active == "groww":
         return GrowwBroker()
     raise ValueError(active)
+
+
+def _backtest_repo(settings: Settings, factory):
+    if settings.storage == "memory" or factory is None:
+        from app.adapters.memory.backtest import MemoryBacktestRepo
+
+        return MemoryBacktestRepo()
+    from app.adapters.db.backtest_repo import PgBacktestRepo
+
+    return PgBacktestRepo(factory)
 
 
 def build_container(
@@ -244,6 +255,7 @@ def build_container(
         market=FakeMarketData({}),
         ml=ml,
         jev=jev,
+        backtest=_backtest_repo(settings, factory),
     )
     from app.application.sip.replay import register_replay
 

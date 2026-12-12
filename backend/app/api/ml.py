@@ -145,6 +145,7 @@ async def post_run(body: RunBody, request: Request, _user=Depends(require_user))
             models=body.models,
             kind=body.kind,
             seed=body.seed,
+            config_dir=container.settings.config_dir,
         )
     except RunError as exc:
         status = 409 if exc.code == "empty" else 422

@@ -105,9 +105,16 @@ def test_missing_inav_is_not_a_zero_premium() -> None:
 
 
 def test_dip_frequency_counts_closes_below_the_previous_close() -> None:
-    # v1 stands in for a 15:00 print: a down day is close < previous close.
     closes = [Decimal("10"), Decimal("9"), Decimal("9"), Decimal("8")]
     assert dip_frequency(closes, 3) == MetricValue(Decimal("66.666667"), "pct")
+
+
+def test_intraday_dip_frequency_stays_empty_until_a_series_is_passed() -> None:
+    closes = [Decimal("10"), Decimal("9"), Decimal("8")]
+    missing = dip_frequency(closes, 2, method="intraday_vs_prev_close")
+    assert missing.reason == "no_intraday"
+    counted = dip_frequency(closes, 2, method="intraday_vs_prev_close", intraday=closes)
+    assert counted.value == Decimal("100.000000")
 
 
 def test_float_prices_are_rejected() -> None:

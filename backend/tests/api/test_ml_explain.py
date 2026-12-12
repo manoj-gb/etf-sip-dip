@@ -196,7 +196,7 @@ async def test_a_live_prediction_remembers_its_artifact(container, tmp_path, mon
 async def test_retrain_trains_and_flags_drift(container, monkeypatch) -> None:
     seen = {}
 
-    async def fake_start(_universe, _repo, _cfg, *, models, kind, seed):
+    async def fake_start(_universe, _repo, _cfg, *, models, kind, seed, config_dir="config"):
         seen["kind"] = kind
         seen["models"] = models
         return [{"model": "hgb"}]

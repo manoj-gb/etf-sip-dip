@@ -1,4 +1,4 @@
-﻿# Configuration Reference
+# Configuration Reference
 
 Resolution: defaults -> `config/config.yaml` -> `.env` (secrets only) -> DB override (Settings UI). Every key below is editable unless marked (env). Times are `HH:MM` in `market.timezone`; all are validated (e.g., `decision_window_start < decision_window_end <= order_cutoff <= market.close`).
 
@@ -89,6 +89,7 @@ Plan symbols and weights live on `sip_plans` / `plan_allocations`. The screener 
 | mode_per_model | shadow | `off`/`shadow`/`gating` |
 | horizon_days | 5 | Label horizon |
 | label_threshold_pct | 0.0 | Up if return > threshold |
+| label_multiclass | false | Binary labels. True adds a flat band |
 | gate_min_prob | 0.45 | Block buy below this (gating) |
 | gate_vote_rule | majority | `any`, `majority`, `all` among gating models |
 | promotion_min_days / min_samples | 60 / 100 | |
@@ -145,6 +146,8 @@ Plan symbols and weights live on `sip_plans` / `plan_allocations`. The screener 
 | paper.seed | 1 | Makes a partial fill repeatable |
 | data.quote_providers | [angel, fyers, upstox, nse_eod] | Ordered fallback |
 | data.rate_limit_per_sec | provider-specific | |
+| data.india_vix_file | empty | Saved `date,close` file. Empty leaves VIX features unset |
+| data.fii_dii_file | empty | Saved `date,fii_net_inr,dii_net_inr` file. Empty leaves flow features unset |
 
 ## screener
 | Key | Default | Meaning |
@@ -156,6 +159,8 @@ Plan symbols and weights live on `sip_plans` / `plan_allocations`. The screener 
 | stale_after_hours | 36 | Banner after this age, or after a failed ingest |
 | compare_limit | 4 | Maximum symbols in one comparison |
 | data_dir | empty | Saved NSE/AMFI/index files. Empty does not call those sites |
+| dip_frequency_method | close_vs_prev_close | `close_vs_prev_close` or `intraday_vs_prev_close` |
+| cap_benchmark_terms | [Smallcap, Midcap] | Underlying Key search terms for the liquid cap screens |
 | (env) DHAN_CLIENT_ID, DHAN_TOTP_SECRET, ANGEL_*, FYERS_*, UPSTOX_*, TYPESAFE_API_KEY | | Secrets |
 
 ## risk
@@ -178,6 +183,30 @@ Plan symbols and weights live on `sip_plans` / `plan_allocations`. The screener 
 | channels | [telegram, discord] | `telegram`, `email`, `discord`. Discord needs `DISCORD_WEBHOOK_URL` in `.env` |
 | events | decision, order, fill, error, model_promotion, config_change | |
 | quiet_hours | null | |
+
+## backtest (spec 005)
+Loaded from `config/config.yaml` through the config models.
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| decision_price_proxy | enum | close_of_day | `close_of_day`, `open_close_blend`, `intraday`. Close is used, with a warning, until intraday history exists |
+| open_close_blend | float | 0.5 | `x` in `open + x*(close-open)` when the proxy is `open_close_blend` |
+| degradation_warn_pp | float | 1.0 | Warn when out-of-sample XIRR is worse than in-sample by more than this many percentage points |
+| bootstrap_block_days | int | 20 | Trading days in one block-bootstrap block |
+| bootstrap_samples | int | 1000 | Bootstrap resamples for attribution intervals |
+| bootstrap_seed | int | 42 | Seed for that resampling |
+| projection_cagr_scenarios | list[float] | [0.12, 0.18, 0.25, 0.40] | Default CAGR scenarios on the projection page |
+| rolling_window_years | int | 10 | Window for the historical SIP XIRR strip |
+| attribution_reference | str | nifty50 | Series for attribution step 1 (plain SIP) |
+| index_proxy_enabled | bool | false | When false, a short ETF history is truncated. When true, an index proxy may extend it and the result is flagged |
+| fixed_sip_day | int | 1 | Calendar day of the fixed-day monthly SIP benchmark |
+| tax.stcg_rate | float | 0.20 | Equity STCG rate on a full redemption at the horizon |
+| tax.ltcg_rate | float | 0.125 | Equity LTCG rate above the exemption |
+| tax.ltcg_exemption_inr | int | 125000 | Annual LTCG exemption assumed unused by other gains |
+| tax.ltcg_holding_months | int | 12 | Holding longer than this is LTCG |
+| tax.cess_rate | float | 0.04 | Health and education cess on the tax. Surcharge is not applied |
+
+Rates match equity-oriented funds for tax year 2026-27 (Income-tax Act, 2025 s.198). Change the config values when the law changes.
 
 ## strategy_lab (future, spec 008)
 | Key | Default | Meaning |

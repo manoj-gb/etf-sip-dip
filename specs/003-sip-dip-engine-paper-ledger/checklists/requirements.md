@@ -6,6 +6,6 @@
 - [x] Failure paths (stale quotes, unfilled, premium, suspended) specified
 - [x] Config keys referenced, no magic numbers
 - [x] Paper-to-live path uses same port
-- [ ] Owner to confirm default dip scope (per_etf vs basket_avg) after backtest comparison in 005
-- [ ] Owner to confirm month-end force-deploy default (2 days)
-- [ ] Owner to confirm whether the first month starts mid-month (pro-rated budget)
+- [x] Default dip scope is `per_etf` (`dip_rules.scope`). `basket_avg` and `index_proxy` stay selectable
+- [x] Month-end force-deploy default is 2 days (`dip_rules.force_deploy_last_n_days`)
+- [x] A mid-month start is pro-rated. Daily quota is the budget not yet accrued, divided by the trading days left in the month

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import joblib
 
+from app.adapters.data.saved_series import read_close_series, read_flow_series, resolve_file
 from app.adapters.ml.baselines import AlwaysBuyBaseline, RuleDipBaseline
 from app.adapters.ml.saved import SavedModel
 from app.application.ml.runs import _feature_spec
@@ -178,7 +179,13 @@ async def _features(container, cfg, symbol: str, today: date) -> tuple[dict, str
     bars = await container.universe.bars_for(symbol)
     if not any(bar.trading_date == today for bar in bars):
         return {}, "no_bar"
-    rows = build_features([bar for bar in bars if bar.trading_date <= today], spec=_feature_spec(cfg.ml))
+    config_dir = container.settings.config_dir
+    rows = build_features(
+        [bar for bar in bars if bar.trading_date <= today],
+        spec=_feature_spec(cfg.ml),
+        vix=read_close_series(resolve_file(config_dir, cfg.data.india_vix_file)),
+        flows=read_flow_series(resolve_file(config_dir, cfg.data.fii_dii_file)),
+    )
     match = [row for row in rows if row.trading_date == today]
     if not match:
         return {}, "no_bar"

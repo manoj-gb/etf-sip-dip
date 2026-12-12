@@ -43,6 +43,7 @@ async def run_metrics(repo: object, *, clock: object, cfg: object) -> int:
             trading_days_per_year=cfg.screener.trading_days_per_year,
             benchmark_name=cfg.screener.benchmark_index,
             today=today,
+            dip_frequency_method=cfg.screener.dip_frequency_method,
         )
     except Exception as exc:
         await _record(repo, "metrics_refresh", today, "failed", 0, type(exc).__name__, started, clock.now_utc())

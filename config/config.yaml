@@ -164,6 +164,8 @@ ml:
   horizon_days: 5
   # Return above this percent counts as an up move.
   label_threshold_pct: 0.0
+  # Binary up/down labels. True adds a flat band between the thresholds.
+  label_multiclass: false
   # Gating models block a buy when probability is below this.
   gate_min_prob: 0.45
   # How gating models combine: any, majority, or all.
@@ -271,6 +273,10 @@ data:
     - nse_eod
   # Fallback requests per second when a provider has no entry under ratelimit.providers.
   rate_limit_per_sec: 1
+  # Saved NSE India VIX file (date,close). Empty leaves vix features unset. The lab does not scrape NSE.
+  india_vix_file: ""
+  # Saved NSE FII/DII file (date,fii_net_inr,dii_net_inr). Empty leaves those features unset.
+  fii_dii_file: ""
 
 screener:
   # Index used for beta and alpha. Tracking error uses each ETF's own underlying index.
@@ -287,6 +293,12 @@ screener:
   compare_limit: 4
   # Directory of saved NSE/AMFI/index files, relative to the config directory. Empty skips the download.
   data_dir: ""
+  # close_vs_prev_close uses the daily close. intraday_vs_prev_close stays empty until a 15:00 series is stored.
+  dip_frequency_method: close_vs_prev_close
+  # Underlying Key search terms. Candidates are whatever the ingest matched, not a fixed symbol list.
+  cap_benchmark_terms:
+    - Smallcap
+    - Midcap
 
 risk:
   # paper or live. Live also needs the checklist and the typed confirmation.
@@ -326,6 +338,41 @@ notifications:
     - config_change
   # Null sends any time. Otherwise {start, end} in HH:MM, quiet inside that window.
   quiet_hours: null
+
+backtest:
+  # close_of_day, open_close_blend, or intraday. Close is used until intraday history exists.
+  decision_price_proxy: close_of_day
+  # x in open + x*(close-open) when the proxy is open_close_blend.
+  open_close_blend: 0.5
+  # Warn when out-of-sample XIRR lags in-sample by more than this many percentage points.
+  degradation_warn_pp: 1.0
+  # Trading days in one block-bootstrap block.
+  bootstrap_block_days: 20
+  # Resamples for an attribution interval.
+  bootstrap_samples: 1000
+  # Seed for that resampling.
+  bootstrap_seed: 42
+  # Default CAGR scenarios on the projection page.
+  projection_cagr_scenarios: [0.12, 0.18, 0.25, 0.40]
+  # Years in the historical SIP XIRR strip.
+  rolling_window_years: 10
+  # Series for attribution step 1, a plain SIP. Also the index used when the proxy is on.
+  attribution_reference: nifty50
+  # When false, a short ETF history is truncated. When true, the reference index may extend it.
+  index_proxy_enabled: false
+  # Calendar day of the fixed-day monthly SIP. Later days in the month are used when this day is closed.
+  fixed_sip_day: 1
+  tax:
+    # Equity STCG rate on a full redemption at the horizon.
+    stcg_rate: 0.20
+    # Equity LTCG rate above the exemption.
+    ltcg_rate: 0.125
+    # Annual LTCG exemption, in rupees, assumed unused by other gains.
+    ltcg_exemption_inr: 125000
+    # Holding longer than this many months is LTCG.
+    ltcg_holding_months: 12
+    # Health and education cess. Surcharge is not applied.
+    cess_rate: 0.04
 
 strategy_lab:
   # Holdings value, in rupees, required before Strategy Lab unlocks.

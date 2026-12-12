@@ -28,7 +28,7 @@ Broker fee tables for a future live setup live in [architecture/cost-comparison.
 `docker compose up` starts `api`, `worker`, and `web`. No Compose Postgres service. Cost is local compute only.
 
 ### Neon Postgres
-`DATABASE_URL` / `DATABASE_URL_SYNC` point at Neon. Schema is applied up to migration 0004 (schemas `app`, `etf`, `sip`). Open the Neon billing page to see the exact plan (trial vs free vs paid). This doc does not guess that amount.
+`DATABASE_URL` / `DATABASE_URL_SYNC` point at Neon. Schema is applied up to migration 0006 (schemas `app`, `etf`, `sip`, `ml`, `backtest`). Open the Neon billing page to see the exact plan (trial vs free vs paid). This doc does not guess that amount.
 
 ### Alerts
 Telegram, Discord, and Gmail SMTP use free consumer channels. Empty credentials mean that channel is skipped.

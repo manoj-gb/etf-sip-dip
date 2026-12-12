@@ -14,6 +14,10 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
     def do_GET(self):
         if self.path.startswith("/api/"):
             self._proxy()
@@ -30,6 +34,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.path = "/pages/ledger/index.html"
         elif self.path == "/lab" or self.path.startswith("/lab?"):
             self.path = "/pages/model-lab/index.html"
+        elif self.path == "/backtests" or self.path.startswith("/backtests?"):
+            self.path = "/pages/backtests/index.html"
+        elif self.path == "/goal" or self.path.startswith("/goal?"):
+            self.path = "/pages/goal/index.html"
         super().do_GET()
 
     def do_POST(self):

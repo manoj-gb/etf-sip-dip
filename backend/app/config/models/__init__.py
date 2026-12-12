@@ -140,6 +140,7 @@ class MlConfig(_Group):
     mode_per_model: dict[str, Literal["off", "shadow", "gating"]] = Field(default_factory=dict)
     horizon_days: int = 5
     label_threshold_pct: float = 0.0
+    label_multiclass: bool = False
     gate_min_prob: float = 0.45
     gate_vote_rule: Literal["any", "majority", "all"] = "majority"
     promotion_min_days: int = 60
@@ -194,6 +195,8 @@ class PaperConfig(_Group):
 class DataConfig(_Group):
     quote_providers: list[str] = Field(default_factory=lambda: ["angel", "fyers", "upstox", "nse_eod"])
     rate_limit_per_sec: float = 1
+    india_vix_file: str = ""
+    fii_dii_file: str = ""
 
 
 class ScreenerConfig(_Group):
@@ -204,6 +207,8 @@ class ScreenerConfig(_Group):
     stale_after_hours: int = Field(default=36, ge=1)
     compare_limit: int = Field(default=4, ge=1)
     data_dir: str = ""
+    dip_frequency_method: Literal["close_vs_prev_close", "intraday_vs_prev_close"] = "close_vs_prev_close"
+    cap_benchmark_terms: list[str] = Field(default_factory=lambda: ["Smallcap", "Midcap"])
 
 
 class RiskConfig(_Group):
@@ -310,6 +315,29 @@ class LoggingConfig(_Group):
     )
 
 
+class BacktestTaxConfig(_Group):
+    stcg_rate: float = 0.20
+    ltcg_rate: float = 0.125
+    ltcg_exemption_inr: int = 125000
+    ltcg_holding_months: int = Field(default=12, ge=0)
+    cess_rate: float = 0.04
+
+
+class BacktestConfig(_Group):
+    decision_price_proxy: Literal["close_of_day", "open_close_blend", "intraday"] = "close_of_day"
+    open_close_blend: float = Field(default=0.5, ge=0, le=1)
+    degradation_warn_pp: float = Field(default=1.0, ge=0)
+    bootstrap_block_days: int = Field(default=20, ge=1)
+    bootstrap_samples: int = Field(default=1000, ge=1)
+    bootstrap_seed: int = 42
+    projection_cagr_scenarios: list[float] = Field(default_factory=lambda: [0.12, 0.18, 0.25, 0.40])
+    rolling_window_years: int = Field(default=10, ge=1)
+    attribution_reference: str = "nifty50"
+    index_proxy_enabled: bool = False
+    fixed_sip_day: int = Field(default=1, ge=1, le=28)
+    tax: BacktestTaxConfig = Field(default_factory=BacktestTaxConfig)
+
+
 class WorkerConfig(_Group):
     leader_lock_key: int = 1001
 
@@ -329,6 +357,7 @@ class AppConfig(_Group):
     risk: RiskConfig = Field(default_factory=RiskConfig)
     notifications: NotificationsConfig = Field(default_factory=NotificationsConfig)
     strategy_lab: StrategyLabConfig = Field(default_factory=StrategyLabConfig)
+    backtest: BacktestConfig = Field(default_factory=BacktestConfig)
     resilience: ResilienceConfig = Field(default_factory=ResilienceConfig)
     ratelimit: RateLimitConfig = Field(default_factory=RateLimitConfig)
     cache: CacheConfig = Field(default_factory=CacheConfig)

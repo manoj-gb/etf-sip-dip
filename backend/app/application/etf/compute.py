@@ -42,6 +42,7 @@ def compute_symbol(
     risk_free_annual: Decimal,
     trading_days_per_year: int,
     today: date,
+    dip_frequency_method: str = "close_vs_prev_close",
 ) -> tuple[date, dict]:
     ordered = sorted(bars, key=lambda bar: bar.trading_date)
     closes = [bar.adj_close for bar in ordered]
@@ -58,6 +59,7 @@ def compute_symbol(
         expense_ratio_pct=expense,
         risk_free_annual=risk_free_annual,
         trading_days_per_year=trading_days_per_year,
+        dip_frequency_method=dip_frequency_method,
     )
     paired_etf, paired_bench = _align(ordered, benchmark, "tri")
     if paired_bench:
@@ -118,6 +120,7 @@ async def compute_all(
     trading_days_per_year: int,
     benchmark_name: str,
     today: date,
+    dip_frequency_method: str = "close_vs_prev_close",
 ) -> int:
     etfs = await repo.list_etfs()
     bars = await repo.all_bars()
@@ -144,6 +147,7 @@ async def compute_all(
             risk_free_annual=risk_free_annual,
             trading_days_per_year=trading_days_per_year,
             today=today,
+            dip_frequency_method=dip_frequency_method,
         )
         await repo.save_snapshot(etf.symbol, as_of, metrics)
         count += 1

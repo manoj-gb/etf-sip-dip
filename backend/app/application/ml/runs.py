@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from app.adapters.data.saved_series import read_close_series, read_flow_series, resolve_file
 from app.adapters.ml.baselines import AlwaysBuyBaseline, RuleDipBaseline
 from app.adapters.ml.boosting import LgbmModel, XgbModel
 from app.adapters.ml.ensemble import EnsembleModel
@@ -32,6 +33,7 @@ async def start_run(
     models: list[str],
     kind: str,
     seed: int | None,
+    config_dir: str = "config",
 ) -> list[dict]:
     ml = cfg.ml
     chosen = models or [key for key in ml.enabled_models if key != "jev"]
@@ -45,6 +47,9 @@ async def start_run(
         spec=_feature_spec(ml),
         horizon=ml.horizon_days,
         threshold_pct=ml.label_threshold_pct,
+        multiclass=ml.label_multiclass,
+        vix=read_close_series(resolve_file(config_dir, cfg.data.india_vix_file)),
+        flows=read_flow_series(resolve_file(config_dir, cfg.data.fii_dii_file)),
     )
     if not dataset.rows:
         raise RunError("empty", "not enough labelled history")

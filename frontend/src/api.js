@@ -68,6 +68,10 @@ export const api = {
     }),
   screens: () => call("/screens"),
   saveScreen: (body) => call("/screens", { method: "POST", body: JSON.stringify(body) }),
+  project: (body) => call("/projections", { method: "POST", body: JSON.stringify(body) }),
+  historyCheck: (symbols) => call("/projections/history-check?symbols=" + encodeURIComponent(symbols)),
+  startBacktest: (body) => call("/backtests", { method: "POST", body: JSON.stringify(body) }),
+  backtest: (id) => call("/backtests/" + id),
   exportCsv: async (body) => {
     const response = await fetch(root + "/etfs/export.csv", {
       method: "POST",
