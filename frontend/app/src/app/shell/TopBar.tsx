@@ -39,12 +39,13 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
 
   const isLive = status.mode === "live";
   const marketChip = MARKET_CHIP[status.marketStatus];
+  const killSwitchOn = status.killSwitchKnown && status.killSwitch;
 
   const handleKillSwitchClick = () => {
     if (killSwitchAction.isPending) return;
-    if (status.killSwitch) {
+    if (killSwitchOn) {
       setConfirmRelease(true);
-    } else {
+    } else if (status.killSwitchKnown) {
       void killSwitchAction.execute({ enabled: true });
     }
   };
@@ -111,7 +112,7 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
           {isLive ? "LIVE" : "PAPER"}
         </span>
 
-        {status.killSwitch ? (
+        {killSwitchOn ? (
           <button
             type="button"
             onClick={handleKillSwitchClick}
@@ -126,9 +127,15 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
             <button
               type="button"
               onClick={handleKillSwitchClick}
-              aria-label={killSwitchAction.isPending ? "Halting..." : "Kill switch: Off"}
+              aria-label={
+                !status.killSwitchKnown
+                  ? "Kill switch status unknown"
+                  : killSwitchAction.isPending
+                    ? "Halting..."
+                    : "Kill switch: Off"
+              }
               aria-busy={killSwitchAction.isPending || undefined}
-              aria-disabled={killSwitchAction.isPending || undefined}
+              aria-disabled={killSwitchAction.isPending || !status.killSwitchKnown || undefined}
               title="Immediately halt new engine decisions and order actions"
               className="inline-flex items-center gap-1.5 rounded-control border border-border bg-raised px-2 py-0.5 text-label font-medium text-text-primary hover:border-down hover:text-down"
             >

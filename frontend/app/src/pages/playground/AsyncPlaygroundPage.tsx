@@ -104,11 +104,13 @@ export function AsyncPlaygroundPage() {
             pendingLabel="Placing order..."
             isPending={placeOrder.isPending}
             isSlow={placeOrder.isSlow}
-            disabled={shellStatus.killSwitch}
+            disabled={!shellStatus.killSwitchKnown || shellStatus.killSwitch}
             disabledReason={
-              shellStatus.killSwitch
-                ? "Order actions are disabled while the kill switch is ON."
-                : undefined
+              !shellStatus.killSwitchKnown
+                ? "Order actions are disabled until shell status is loaded."
+                : shellStatus.killSwitch
+                  ? "Order actions are disabled while the kill switch is ON."
+                  : undefined
             }
             error={placeOrder.error}
             onAction={() => void placeOrder.execute({ symbol: "NIFTYBEES", amountInr: "1500" })}
@@ -138,7 +140,11 @@ export function AsyncPlaygroundPage() {
           <div>
             <dt className="text-text-muted">Kill switch guard</dt>
             <dd className="mt-0.5 font-medium text-text-heading">
-              {shellStatus.killSwitch ? "Blocked (ON)" : "Ready (OFF)"}
+              {!shellStatus.killSwitchKnown
+                ? "Blocked (status unknown)"
+                : shellStatus.killSwitch
+                  ? "Blocked (ON)"
+                  : "Ready (OFF)"}
             </dd>
           </div>
         </dl>

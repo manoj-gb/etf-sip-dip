@@ -378,7 +378,7 @@ async def list_demo_orders(_user: dict = Depends(require_user)) -> list:
 async def place_demo_order(
     body: DemoOrderBody,
     request: Request,
-    _user: dict = Depends(require_user),
+    _user: dict = Depends(require_owner),
 ) -> dict:
     """Honours Idempotency-Key so retries after ambiguous failures do not create duplicates."""
     idem = request.headers.get("idempotency-key") or request.headers.get("Idempotency-Key")

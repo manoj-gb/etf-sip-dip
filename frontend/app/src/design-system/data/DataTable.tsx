@@ -86,6 +86,7 @@ export function DataTable<TData>({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const columnsBtnRef = useRef<HTMLButtonElement>(null);
   const rowRefs = useRef<Map<number, HTMLTableRowElement>>(new Map());
+  const focusGenerationRef = useRef(0);
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -152,7 +153,9 @@ export function DataTable<TData>({
     if (useVirtual) {
       rowVirtualizer.scrollToIndex(bounded, { align: "auto" });
     }
+    const generation = ++focusGenerationRef.current;
     const focusTarget = (attempt = 0) => {
+      if (generation !== focusGenerationRef.current) return;
       const row = rowRefs.current.get(bounded);
       if (row) {
         row.focus();

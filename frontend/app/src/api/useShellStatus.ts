@@ -21,6 +21,7 @@ interface FallbackConfigShape {
 export interface ShellStatus {
   mode: "paper" | "live";
   killSwitch: boolean;
+  killSwitchKnown: boolean;
   marketStatus: MarketStatus;
   nowIst: string;
   staleData: boolean;
@@ -30,7 +31,9 @@ export interface ShellStatus {
 
 export const SHELL_STATUS_QUERY_KEY = ["shell", "status"] as const;
 
-async function fetchShellStatus(signal?: AbortSignal): Promise<ShellStatus> {
+type ResolvedShellStatus = Omit<ShellStatus, "killSwitchKnown">;
+
+async function fetchShellStatus(signal?: AbortSignal): Promise<ResolvedShellStatus> {
   try {
     const raw = await apiFetch<RawShellStatus>("/shell/status", { signal, timeoutMs: 8000 });
     return {
@@ -89,14 +92,17 @@ export function useShellStatus() {
 
   const authRequired = query.error instanceof ApiError && query.error.status === 401;
 
-  const status: ShellStatus = query.data ?? {
-    mode: "paper",
-    killSwitch: !query.isSuccess,
-    marketStatus: getMarketStatus(new Date()),
-    nowIst: new Date().toISOString(),
-    staleData: query.isError && !authRequired,
-    schedule: DEFAULT_MARKET_SCHEDULE,
-    source: "offline-default",
+  const status: ShellStatus = {
+    ...(query.data ?? {
+      mode: "paper", // pragma: allowlist secret
+      killSwitch: !query.isSuccess,
+      marketStatus: getMarketStatus(new Date()),
+      nowIst: new Date().toISOString(),
+      staleData: query.isError && !authRequired,
+      schedule: DEFAULT_MARKET_SCHEDULE,
+      source: "offline-default",
+    }),
+    killSwitchKnown: query.isSuccess,
   };
 
   return {
