@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from uuid import uuid4
 
+from app.application.ml.predict_day import predict_for_decision, votes_from
 from app.application.sip.books import post_decision_cash
 from app.application.sip.inputs import build_day_input
 from app.application.sip.plan_service import apply_pending
@@ -78,7 +79,20 @@ async def evaluate_plan(
             [{"code": "OUT_OF_RANGE", "message": "outside the plan dates", "etf": None}],
         )
         return await _keep(container, decision, persist, cfg)
-    day = await build_day_input(container, plan, today, cfg, force=force, manual_skip=manual_skip)
+    forecasts: list[dict] = []
+    try:
+        forecasts = await predict_for_decision(container, plan, None, trading_date=today, live=persist)
+    except Exception:
+        await container.notifier.send("error", "shadow predictions failed")
+    day = await build_day_input(
+        container,
+        plan,
+        today,
+        cfg,
+        force=force,
+        manual_skip=manual_skip,
+        votes=votes_from(forecasts),
+    )
     result = evaluate_day(day)
     snapshot = {"input": dump_input(day), "result": dump_result(result)}
     decision = StoredDecision(
@@ -100,6 +114,8 @@ async def evaluate_plan(
     stored = await container.sip.insert_decision(decision)
     if stored.id != decision.id:
         return stored
+    for row in forecasts:
+        container.ml.save_prediction({**row, "decision_id": decision.id})
     await container.sip.save_carry(plan.id, decision.carry_after)
     await post_decision_cash(container.sip, decision, container.clock.now_utc())
     accrued_spent = decision.snapshot["result"]["spent_paise"]

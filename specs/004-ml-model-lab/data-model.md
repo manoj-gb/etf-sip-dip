@@ -15,7 +15,7 @@ id; model_id; dataset_id; kind enum(train, walk_forward); seed; started_at; fini
 id; model_id; run_id null; etf_id; decision_id null; as_of date; horizon_days; p_up numeric; label enum(up, flat, down, abstain); confidence numeric; features jsonb; meta jsonb (jev request_id, served model version, latency); created_at. UNIQUE(model_id, etf_id, as_of, horizon_days).
 
 ## prediction_outcomes
-prediction_id PK; resolved_on date; buy_price; end_price; forward_return; actual_up bool; correct bool null (null when abstain).
+prediction_id PK; resolved_on date; buy_price_paise; end_price_paise; forward_return; actual_up bool; correct bool null (null when abstain). Prices are integer paise. `forward_return` is a ratio.
 
 ## model_metrics
 id; model_id; scope enum(walk_forward, live_30d, live_90d, live_all); computed_on date; n; accuracy; balanced_accuracy; precision; recall; f1; roc_auc; pr_auc; brier; log_loss; confusion jsonb; calibration jsonb; decision_value numeric; decision_value_ci jsonb.

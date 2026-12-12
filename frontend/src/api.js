@@ -44,6 +44,28 @@ export const api = {
   holdings: () => call("/holdings"),
   cash: () => call("/ledger/cash"),
   orders: () => call("/orders"),
+  leaderboard: (scope = "walk_forward") => call("/ml/leaderboard?scope=" + encodeURIComponent(scope)),
+  startRun: (body) => call("/ml/runs", { method: "POST", body: JSON.stringify(body) }),
+  modelMetrics: (key, scope) =>
+    call("/ml/models/" + encodeURIComponent(key) + "/metrics?scope=" + encodeURIComponent(scope)),
+  metricHistory: (key, metric, scope) =>
+    call(
+      "/ml/models/" +
+        encodeURIComponent(key) +
+        "/metrics/history?metric=" +
+        encodeURIComponent(metric) +
+        "&scope=" +
+        encodeURIComponent(scope),
+    ),
+  predictions: (model) => call("/ml/predictions?model=" + encodeURIComponent(model)),
+  eligibility: (key) => call("/ml/models/" + encodeURIComponent(key) + "/eligibility"),
+  explain: (id) => call("/ml/predictions/" + encodeURIComponent(id) + "/explain"),
+  drift: () => call("/ml/drift"),
+  setMode: (key, mode, reason) =>
+    call("/ml/models/" + encodeURIComponent(key) + "/mode", {
+      method: "PUT",
+      body: JSON.stringify({ mode, reason }),
+    }),
   screens: () => call("/screens"),
   saveScreen: (body) => call("/screens", { method: "POST", body: JSON.stringify(body) }),
   exportCsv: async (body) => {

@@ -118,6 +118,23 @@ class ExecutionConfig(_Group):
     whole_units_only: bool = True
 
 
+class FeatureWindows(_Group):
+    feature_set_version: str = "v1"
+    return_days: list[int] = Field(default_factory=lambda: [1, 3, 5, 10, 20])
+    rsi_period: int = Field(default=14, ge=1)
+    macd_fast: int = Field(default=12, ge=1)
+    macd_slow: int = Field(default=26, ge=1)
+    macd_signal: int = Field(default=9, ge=1)
+    bollinger_period: int = Field(default=20, ge=1)
+    bollinger_std: float = 2.0
+    atr_period: int = Field(default=14, ge=1)
+    sma_windows: list[int] = Field(default_factory=lambda: [10, 50, 200])
+    week52_days: int = Field(default=252, ge=2)
+    vol_windows: list[int] = Field(default_factory=lambda: [10, 20])
+    volume_z_window: int = Field(default=20, ge=2)
+    relative_strength_days: int = Field(default=20, ge=1)
+
+
 class MlConfig(_Group):
     enabled_models: list[str] = Field(default_factory=list)
     mode_per_model: dict[str, Literal["off", "shadow", "gating"]] = Field(default_factory=dict)
@@ -128,9 +145,38 @@ class MlConfig(_Group):
     promotion_min_days: int = 60
     promotion_min_samples: int = 100
     promotion_metric: str = "f1"
+    promotion_max_calibration_gap: float = Field(default=0.1, ge=0, le=1)
+    explain_top_n: int = Field(default=8, ge=1)
+    explain_method: Literal["auto", "permutation"] = "auto"
+    psi_bins: int = Field(default=10, ge=2)
+    psi_alert: float = Field(default=0.25, ge=0)
+    psi_recent_days: int = Field(default=30, ge=1)
+    psi_reference_days: int = Field(default=90, ge=1)
     jev_model: str = "jev-1.13.0"
-    jev_daily_call_budget: int = 50
+    jev_daily_call_budget: int = Field(default=50, ge=0)
+    jev_min_confidence: float = Field(default=0.2, ge=0, le=1)
+    jev_base_url: str = "https://api.typesafe.ai"
+    jev_inr_per_million_input_tokens: float = Field(default=0, ge=0)
     train_lookback_years: int = 8
+    calibration_bins: int = Field(default=10, ge=1)
+    bootstrap_samples: int = Field(default=1000, ge=0)
+    bootstrap_seed: int = 42
+    min_history_days: int = Field(default=200, ge=1)
+    test_days: int = Field(default=60, ge=1)
+    embargo_days: int = Field(default=5, ge=0)
+    min_train_days: int = Field(default=252, ge=1)
+    calibration_days: int = Field(default=20, ge=0)
+    probability_threshold: float = Field(default=0.5, ge=0, le=1)
+    logreg_c: float = Field(default=1.0, gt=0)
+    learning_rate: float = Field(default=0.1, gt=0)
+    n_estimators: int = Field(default=50, ge=1)
+    max_depth: int = Field(default=3, ge=1)
+    depth_grid: list[int] = Field(default_factory=lambda: [3])
+    ensemble_weights: dict[str, float] = Field(
+        default_factory=lambda: {"logreg": 0.25, "hgb": 0.25, "xgb": 0.25, "lgbm": 0.25}
+    )
+    artifact_dir: str = "data/models"
+    features: FeatureWindows = Field(default_factory=FeatureWindows)
 
 
 class BrokerConfig(_Group):

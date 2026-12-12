@@ -53,6 +53,7 @@ def create_app(container=None) -> FastAPI:
             {"name": "ETF screener", "description": "NSE ETF universe, filters, prices, and the SIP basket draft."},
             {"name": "Saved screens", "description": "Preset filters and screens you save."},
             {"name": "SIP", "description": "Dip SIP plans, the decision journal, and the paper ledger."},
+            {"name": "Model lab", "description": "Walk-forward runs and the model leaderboard."},
         ],
         lifespan=_lifespan,
     )

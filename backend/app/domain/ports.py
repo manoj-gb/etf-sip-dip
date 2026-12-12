@@ -59,9 +59,3 @@ class MarketDataPort(Protocol):
 
 class NotifierPort(Protocol):
     async def send(self, event: str, message: str) -> None: ...
-
-
-class ModelPort(Protocol):
-    """Interface only in foundation. Implementations arrive with the ML lab."""
-
-    async def predict(self, features: dict) -> dict: ...
