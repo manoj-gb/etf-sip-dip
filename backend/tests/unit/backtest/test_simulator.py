@@ -3,7 +3,7 @@
 from datetime import date
 from decimal import Decimal
 
-from app.domain.backtest.prices import Bar, decision_price, extend_bars
+from app.domain.backtest.prices import Bar, decision_price, extend_bars, reference_paise
 from app.domain.backtest.simulator import simulate
 from app.domain.money import inr_to_paise
 from app.domain.sip.evaluate_day import evaluate_day
@@ -124,3 +124,73 @@ def test_index_proxy_is_off_unless_enabled() -> None:
     assert used is True
     assert extended[0].day == date(2024, 6, 1)
     assert extended[-1] == bars[0]
+
+
+def _pull_rules() -> Rules:
+    return Rules(
+        Decimal("0"),
+        "per_etf",
+        Decimal("0.5"),
+        (Tier(Decimal("0"), Decimal("1"), Decimal("1")),),
+        None,
+        None,
+        0,
+        inr_to_paise(1),
+        120,
+        1,
+        100,
+        Decimal("0.5"),
+        Decimal("0.05"),
+        False,
+        None,
+        Decimal("0.45"),
+        "majority",
+    )
+
+
+def test_unused_limit_cash_can_be_deployed_again_the_same_month() -> None:
+    price = inr_to_paise(100)
+    bars = [Bar(date(2024, 1, day), "A", price, price) for day in (2, 3)]
+    sim = simulate(
+        bars,
+        (("A", Decimal(1)),),
+        _pull_rules(),
+        inr_to_paise(201),
+        proxy="close_of_day",
+        blend=Decimal("0.5"),
+        slippage_bps=0,
+        schedule=None,
+        reference_kind="open",
+    )
+    assert [trade.day for trade in sim.trades] == [date(2024, 1, 2), date(2024, 1, 3)]
+
+
+def test_vwap_reference_uses_the_prior_bar() -> None:
+    prior = Bar(date(2024, 1, 2), "A", 10000, 10000, volume=10, traded_value_paise=120000)
+    today = Bar(date(2024, 1, 3), "A", 9000, 9000, volume=4, traded_value_paise=36000)
+    assert reference_paise("vwap", [prior], today, 20) == 12000
+    assert reference_paise("vwap", [], today, 20) is None
+
+
+def test_prior_bars_warm_the_moving_average() -> None:
+    prior = [
+        Bar(date(2024, 1, 2), "A", 10000, 10000),
+        Bar(date(2024, 1, 3), "A", 10000, 10000),
+    ]
+    today = [Bar(date(2024, 1, 4), "A", 5000, 5000)]
+    rules = _rules()
+    common = {
+        "weights": (("A", Decimal(1)),),
+        "rules": rules,
+        "budget_paise": inr_to_paise(10000),
+        "proxy": "close_of_day",
+        "blend": Decimal("0.5"),
+        "slippage_bps": 0,
+        "schedule": None,
+        "reference_kind": "sma_n",
+        "sma_n": 2,
+    }
+    cold = simulate(today, **common)
+    warm = simulate(today, prior_bars=prior, **common)
+    assert cold.buy_days == 0
+    assert warm.buy_days == 1

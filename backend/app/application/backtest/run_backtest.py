@@ -44,7 +44,16 @@ async def _load(universe, symbol: str, start: date, end: date) -> list[Bar]:
     bars = []
     for row in rows:
         if start <= row.trading_date <= end:
-            bars.append(Bar(row.trading_date, symbol, inr_to_paise(row.open), inr_to_paise(row.close)))
+            bars.append(
+                Bar(
+                    row.trading_date,
+                    symbol,
+                    inr_to_paise(row.open),
+                    inr_to_paise(row.close),
+                    volume=row.volume,
+                    traded_value_paise=inr_to_paise(row.traded_value),
+                )
+            )
     return bars
 
 
@@ -124,14 +133,15 @@ async def execute_run(container, run_id: int) -> None:
         enabled = bool(snapshot["index_proxy"]["enabled"])
         bars, truncated, flagged = _align(series, start, end, index, enabled)
         proxy = snapshot["decision_price_proxy"]
+        fallback = proxy == "intraday" and all(bar.intraday_paise is None for bar in bars)
         window = {
             "start": min(bar.day for bar in bars).isoformat(),
             "end": max(bar.day for bar in bars).isoformat(),
             "truncated": truncated,
             "data_hash": series_hash(bars),
             "index_proxy": {"enabled": enabled, "symbol": index_name, "flagged": flagged},
-            "decision_price_proxy": proxy,
-            "intraday_fallback": proxy == "intraday",
+            "decision_price_proxy": "close_of_day" if fallback else proxy,
+            "intraday_fallback": fallback,
         }
         await repo.update_run(run_id, data_window=window, progress=Decimal("0.3"))
         dip_rules = _dip_rules(cfg, snapshot.get("dip_overrides"))

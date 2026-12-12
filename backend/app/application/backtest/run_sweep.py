@@ -41,6 +41,8 @@ async def execute_sweep(container, sweep_id: int) -> None:
         days = sorted({bar.day for bar in bars})
         train, test = split_dates(days, Decimal(str(sweep["split"].get("train_fraction", "0.7"))))
         train_set, test_set = set(train), set(test)
+        train_bars = [bar for bar in bars if bar.day in train_set]
+        test_bars = [bar for bar in bars if bar.day in test_set]
         schedule = schedule_for(base["cost_schedule_id"])
         common = {
             "proxy": base["decision_price_proxy"],
@@ -56,7 +58,7 @@ async def execute_sweep(container, sweep_id: int) -> None:
                 dip_rules = _dip_rules(cfg, overrides)
                 rules = _rules(cfg, overrides)
                 in_path = simulate(
-                    [bar for bar in bars if bar.day in train_set],
+                    train_bars,
                     weights,
                     rules,
                     budget,
@@ -66,13 +68,14 @@ async def execute_sweep(container, sweep_id: int) -> None:
                     **common,
                 )
                 out_path = simulate(
-                    [bar for bar in bars if bar.day in test_set],
+                    test_bars,
                     weights,
                     rules,
                     budget,
                     slippage_bps=cfg.paper.slippage_bps,
                     reference_kind=dip_rules.reference_price,
                     sma_n=dip_rules.sma_n,
+                    prior_bars=train_bars,
                     **common,
                 )
                 in_rate = _xirr(in_path)

@@ -66,6 +66,7 @@ def simulate(
     min_weight: Decimal = Decimal(0),
     max_weight: Decimal = Decimal(1),
     votes_by_day: dict[date, tuple[Vote, ...]] | None = None,
+    prior_bars: list[Bar] | None = None,
 ) -> PathResult:
     days = by_day(bars)
     calendar = [day for day, _bars in days]
@@ -86,6 +87,10 @@ def simulate(
     charges_paid = 0
     buy_days = 0
     history: dict[str, list[Bar]] = {}
+    if prior_bars:
+        for _day, book in by_day(prior_bars):
+            for symbol, bar in book.items():
+                history.setdefault(symbol, []).append(bar)
 
     for today, book in days:
         if month != (today.year, today.month):
@@ -95,7 +100,11 @@ def simulate(
         legs = []
         for symbol, weight in weights:
             bar = book.get(symbol)
-            price = None if bar is None else decision_price(bar.open_paise, bar.close_paise, proxy, blend)
+            price = (
+                None
+                if bar is None
+                else decision_price(bar.open_paise, bar.close_paise, proxy, blend, intraday_paise=bar.intraday_paise)
+            )
             ref = None if bar is None else leg_reference_paise(reference_kind, history.get(symbol, ()), bar, sma_n)
             held = holdings.get(symbol, 0)
             legs.append(
@@ -130,26 +139,26 @@ def simulate(
             buy_days += 1
         carry_map = dict(result.carry_after)
         carry_key = POOL if rules.scope != "per_etf" else None
+        filled_notional = 0
         for order in result.orders:
             quote = next(leg.ltp_paise for leg in legs if leg.symbol == order.symbol)
             assert quote is not None
             filled = _fill(quote, order.limit_price_paise, slippage_bps)
+            key = carry_key if carry_key is not None else order.symbol
             if filled is None or order.qty <= 0:
-                refund = order.spend_paise
+                carry_map[key] = carry_map.get(key, 0) + order.spend_paise
             else:
                 amount = order.qty * filled
                 fee = 0 if schedule is None else charges("buy", amount, schedule).total_paise
                 charges_paid += fee
                 holdings[order.symbol] = holdings.get(order.symbol, 0) + order.qty
                 cost[order.symbol] = cost.get(order.symbol, 0) + amount
-                refund = order.spend_paise - amount - fee
+                carry_map[key] = carry_map.get(key, 0) + order.spend_paise - amount - fee
+                filled_notional += amount
                 trades.append(Trade(today, order.symbol, order.qty, filled, amount, fee, result.verdict))
-            if refund > 0:
-                key = carry_key if carry_key is not None else order.symbol
-                carry_map[key] = carry_map.get(key, 0) + refund
         carry = freeze(carry_map)
         accrued = result.accrued_paise
-        deployed += result.spent_paise
+        deployed += filled_notional
         invested += result.quota_paise
         idle = sum(amount for _key, amount in carry)
         mark = 0

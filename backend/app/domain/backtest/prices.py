@@ -15,6 +15,9 @@ class Bar:
     symbol: str
     open_paise: int
     close_paise: int
+    volume: int = 0
+    traded_value_paise: int = 0
+    intraday_paise: int | None = None
 
 
 def decision_price(
@@ -39,7 +42,10 @@ def reference_paise(kind: str, prior: tuple[Bar, ...] | list[Bar], today: Bar, s
     if kind == "open":
         return today.open_paise
     if kind == "vwap":
-        return None
+        if not prior or prior[-1].volume <= 0:
+            return None
+        value = Decimal(prior[-1].traded_value_paise) / Decimal(prior[-1].volume)
+        return int(value.to_integral_value(rounding=ROUND_HALF_UP))
     window = list(prior)[-sma_n:]
     if len(window) < sma_n:
         return None
@@ -72,7 +78,7 @@ def extend_bars(
 
 def series_hash(bars: list[Bar]) -> str:
     rows = [
-        [bar.day.isoformat(), bar.symbol, bar.open_paise, bar.close_paise]
+        [bar.day.isoformat(), bar.symbol, bar.open_paise, bar.close_paise, bar.volume, bar.traded_value_paise]
         for bar in sorted(bars, key=lambda item: (item.day, item.symbol))
     ]
     raw = json.dumps(rows, separators=(",", ":"))
