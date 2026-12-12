@@ -136,7 +136,7 @@ export function OverviewPage() {
         <StatCard label="Invested" value={formatInr("240000")} subtitle="Paper ledger basis" />
         <StatCard label="Portfolio XIRR" value="15.84%" delta="2.10" subtitle="vs baseline SIP" />
         <StatCard label="This Month Carry" value={formatInr("4500")} subtitle="3 skipped days" />
-        <StatCard label="Next Window" value="15:20 IST" subtitle="Daily dip evaluation" />
+        <StatCard label="Next Window" value="15:00 IST" subtitle="Daily dip evaluation" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
@@ -153,7 +153,7 @@ export function OverviewPage() {
               <h2 className="text-section font-semibold text-text-heading">
                 Today&apos;s Decision
               </h2>
-              <Badge tone="warn">PENDING 15:20 IST</Badge>
+              <Badge tone="warn">PENDING 15:00 IST</Badge>
             </div>
             <KeyValueList
               items={[
@@ -268,7 +268,7 @@ export function EtfDetailPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <PriceChart
-            title={`${symbol} — Daily Candles & SMA`}
+            title={`Sample candles (skeleton) — ${symbol}`}
             candles={SAMPLE_CANDLES}
             smas={SAMPLE_SMAS}
             markers={SAMPLE_MARKERS}
@@ -343,10 +343,10 @@ export function SipPlanPage() {
           </div>
           <KeyValueList
             items={[
-              { label: "Min drop threshold", value: "-0.50% vs prev close" },
-              { label: "iNAV premium cap", value: "+0.35%" },
-              { label: "Force-deploy carry cap", value: "5 trading days" },
-              { label: "Decision window", value: "15:20 IST" },
+              { label: "Min drop threshold", value: "0.0% vs prev close" },
+              { label: "iNAV premium cap", value: "+0.50%" },
+              { label: "Force-deploy last N days", value: "2 trading days" },
+              { label: "Decision window", value: "15:00–15:15 IST" },
             ]}
           />
         </section>

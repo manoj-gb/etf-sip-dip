@@ -66,4 +66,36 @@ describe("SignInDialog", () => {
     await waitFor(() => expect(screen.getByText(/invalid_credentials/i)).toBeInTheDocument());
     expect(screen.getByText(/cid-bad-pw/)).toBeInTheDocument();
   });
+
+  it("retries sign-in with the credentials currently typed, not the previous failed payload", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ detail: "invalid_credentials" }), {
+          status: 401,
+          headers: { "content-type": "application/json", "x-correlation-id": "cid-bad-pw" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ role: "owner" }), {
+          status: 200,
+          headers: { "content-type": "application/json", "x-correlation-id": "cid-auth-2" },
+        }),
+      );
+
+    renderDialog();
+    const pwInput = screen.getByLabelText("Password");
+    await user.type(pwInput, "wrong");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument());
+
+    await user.clear(pwInput);
+    await user.type(pwInput, "corrected-secret");
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+    const secondBody = JSON.parse(String(fetchSpy.mock.calls[1]![1]?.body));
+    expect(secondBody.password).toBe("corrected-secret");
+  });
 });

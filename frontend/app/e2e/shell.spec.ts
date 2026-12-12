@@ -39,6 +39,12 @@ test.describe("App shell, navigation, command palette, and global status", () =>
     const searchInput = page.getByPlaceholder(/Search pages, commands/i);
     await expect(searchInput).toBeFocused();
 
+    const palette = page.getByRole("dialog", { name: "Command palette" });
+    for (let i = 0; i < 6; i += 1) {
+      await page.keyboard.press("Tab");
+      await expect(palette.locator(":focus")).toHaveCount(1);
+    }
+
     await searchInput.fill("Action Demo");
     await page.keyboard.press("Enter");
 
@@ -72,6 +78,10 @@ test.describe("App shell, navigation, command palette, and global status", () =>
       await page.getByRole("button", { name: "Open navigation menu" }).click();
       const drawer = page.getByRole("dialog", { name: "Navigation menu" });
       await expect(drawer).toBeVisible();
+      for (let i = 0; i < 8; i += 1) {
+        await page.keyboard.press("Tab");
+        await expect(drawer.locator(":focus")).toHaveCount(1);
+      }
       await drawer.getByRole("link", { name: "Action Demo" }).click();
       await expect(page).toHaveURL(/\/app\/playground$/);
       await expect(drawer).not.toBeVisible();

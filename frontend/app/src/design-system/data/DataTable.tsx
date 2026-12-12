@@ -114,7 +114,23 @@ export function DataTable<TData>({
     const headers = visibleCols.map((col) =>
       typeof col.columnDef.header === "string" ? col.columnDef.header : col.id,
     );
-    const matrix = rows.map((row) => visibleCols.map((col) => row.getValue(col.id)));
+    const matrix = rows.map((row) =>
+      visibleCols.map((col) => {
+        const cell = row.getAllCells().find((item) => item.column.id === col.id);
+        const renderer = col.columnDef.cell;
+        if (cell && typeof renderer === "function") {
+          const rendered = renderer(cell.getContext());
+          if (
+            typeof rendered === "string" ||
+            typeof rendered === "number" ||
+            typeof rendered === "boolean"
+          ) {
+            return rendered;
+          }
+        }
+        return row.getValue(col.id);
+      }),
+    );
     triggerCsvDownload(exportFilename ?? "export.csv", buildCsv(headers, matrix));
   };
 

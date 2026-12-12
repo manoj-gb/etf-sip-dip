@@ -492,6 +492,10 @@ logging:
     - api_key
     - authorization
 
+ui:
+  # Milliseconds to wait after the last command-palette keystroke before calling /search.
+  palette_search_debounce_ms: 200
+
 worker:
   # Postgres advisory-lock id. Only the process that holds it runs scheduled jobs.
   leader_lock_key: 1001

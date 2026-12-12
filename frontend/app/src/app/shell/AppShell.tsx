@@ -99,6 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {shell.isStale && (
             <StaleBanner
               lastUpdatedAt={shell.lastUpdatedAt}
+              message={shell.isError ? undefined : "Quotes or market data may be stale."}
               onRetry={() => void shell.refetch()}
               isRetrying={shell.isFetching}
             />

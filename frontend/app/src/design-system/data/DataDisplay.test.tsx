@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { formatPaise } from "../../lib/format";
 import { ThemeProvider } from "../ThemeProvider";
 import { buildCsv, DataTable } from "./DataTable";
 import { CodeBlock, DiffViewer } from "./DiffViewer";
@@ -55,6 +56,39 @@ describe("Data display components", () => {
     // CSV escaping check
     const csv = buildCsv(["Symbol", "Note"], [["NIFTYBEES", 'Low "cost", liquid']]);
     expect(csv).toBe('Symbol,Note\nNIFTYBEES,"Low ""cost"", liquid"');
+  });
+
+  it("exports formatted cell values so LTP CSV matches the displayed rupee amount", async () => {
+    const user = userEvent.setup();
+    const blobs: Blob[] = [];
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      blobs.push(blob as Blob);
+      return "blob:csv";
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    render(
+      <ThemeProvider>
+        <DataTable
+          data={[{ symbol: "NIFTYBEES", ltpPaise: 26845 }]}
+          columns={[
+            { accessorKey: "symbol", header: "Symbol" },
+            {
+              accessorKey: "ltpPaise",
+              header: "LTP",
+              cell: ({ getValue }) => formatPaise(getValue<number>()),
+            },
+          ]}
+          exportFilename="etfs.csv"
+        />
+      </ThemeProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "CSV" }));
+    const csv = await blobs[0]!.text();
+    expect(csv).toContain(formatPaise(26845));
+    expect(csv).not.toMatch(/(^|,)26845(,|$)/m);
   });
 
   it("DataTable renders loading, empty, and error states cleanly", () => {

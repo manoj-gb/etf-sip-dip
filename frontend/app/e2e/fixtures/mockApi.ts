@@ -134,6 +134,14 @@ export async function installMockApi(
     });
   });
 
+  await page.route("**/api/v1/search**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/json", "x-correlation-id": "corr-search-ok" },
+      body: JSON.stringify({ items: [] }),
+    });
+  });
+
   await page.route("**/api/v1/risk/kill-switch", async (route) => {
     controller.counters.killSwitchPuts += 1;
     const payload = route.request().postDataJSON() as { enabled: boolean };

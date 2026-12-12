@@ -106,7 +106,11 @@ export function useAction<TInput = void, TResult = unknown>(
       inFlightKeys.add(actionKey);
       updateBeforeUnloadGuard();
 
-      const idempotencyKey = pendingKeyRef.current ?? generateIdempotencyKey();
+      const samePayload =
+        lastInputRef.current === undefined ||
+        JSON.stringify(lastInputRef.current) === JSON.stringify(input);
+      const idempotencyKey =
+        pendingKeyRef.current && samePayload ? pendingKeyRef.current : generateIdempotencyKey();
       pendingKeyRef.current = idempotencyKey;
       lastInputRef.current = input;
 

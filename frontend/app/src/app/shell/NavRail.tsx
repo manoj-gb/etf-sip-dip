@@ -1,5 +1,6 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { NAV_ITEMS, type NavItem } from "./navigation";
 
@@ -54,16 +55,6 @@ export function NavRail({ expanded, onToggleExpand, mobileOpen, onCloseMobile }:
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const primaryItems = NAV_ITEMS.filter((item) => item.section === "primary");
   const utilityItems = NAV_ITEMS.filter((item) => item.section === "utility");
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    closeBtnRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCloseMobile();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileOpen, onCloseMobile]);
 
   return (
     <>
@@ -126,15 +117,22 @@ export function NavRail({ expanded, onToggleExpand, mobileOpen, onCloseMobile }:
       </aside>
 
       {/* Mobile bottom sheet drawer (< 640px) */}
-      {mobileOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-          className="fixed inset-0 z-40 flex flex-col justify-end sm:hidden"
-        >
-          <div className="fixed inset-0 bg-black/60" aria-hidden="true" onClick={onCloseMobile} />
-          <div className="relative z-10 max-h-[80vh] overflow-y-auto rounded-t-panel border-t border-border bg-panel p-4">
+      <Dialog.Root
+        open={mobileOpen}
+        onOpenChange={(next) => {
+          if (!next) onCloseMobile();
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60 sm:hidden" />
+          <Dialog.Content
+            className="fixed inset-x-0 bottom-0 z-40 flex max-h-[80vh] flex-col rounded-t-panel border-t border-border bg-panel p-4 focus:outline-none sm:hidden"
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              closeBtnRef.current?.focus();
+            }}
+          >
+            <Dialog.Title className="sr-only">Navigation menu</Dialog.Title>
             <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
               <span className="font-display text-section font-bold text-text-heading">INSIDER</span>
               <button
@@ -147,7 +145,10 @@ export function NavRail({ expanded, onToggleExpand, mobileOpen, onCloseMobile }:
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <nav aria-label="Mobile navigation" className="space-y-1">
+            <nav
+              aria-label="Mobile navigation"
+              className="min-h-0 flex-1 space-y-1 overflow-y-auto"
+            >
               {primaryItems.map((item) => (
                 <RailLink key={item.id} item={item} expanded={true} onNavigate={onCloseMobile} />
               ))}
@@ -163,9 +164,9 @@ export function NavRail({ expanded, onToggleExpand, mobileOpen, onCloseMobile }:
                 </a>
               </div>
             </nav>
-          </div>
-        </div>
-      )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   );
 }

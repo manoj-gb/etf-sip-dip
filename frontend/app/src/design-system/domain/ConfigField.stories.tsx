@@ -15,16 +15,16 @@ export default meta;
 type Story = StoryObj;
 
 function SchemaFormDemo() {
-  const sipGroup = CONFIG_SCHEMA_FIXTURE[0]!;
+  const dipGroup = CONFIG_SCHEMA_FIXTURE.find((group) => group.id === "dip_rules")!;
   const [values, setValues] = useState<Record<string, ConfigValue>>(() => ({
-    ...buildDefaultConfigValues([sipGroup]),
-    "sip.max_carry_days": 7,
+    ...buildDefaultConfigValues([dipGroup]),
+    "dip_rules.force_deploy_last_n_days": 7,
   }));
 
   return (
     <div className="max-w-3xl">
       <ConfigGroupForm
-        group={sipGroup}
+        group={dipGroup}
         values={values}
         onChange={(key, next) => setValues((prev) => ({ ...prev, [key]: next }))}
       />

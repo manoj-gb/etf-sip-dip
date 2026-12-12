@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DEFAULT_MARKET_SCHEDULE,
   getMarketStatus,
@@ -25,6 +25,7 @@ export interface ShellStatus {
   marketStatus: MarketStatus;
   nowIst: string;
   staleData: boolean;
+  quotesUpdatedAt: string | null;
   schedule: MarketScheduleConfig;
   source: "shell-endpoint" | "config-fallback" | "offline-default";
 }
@@ -42,6 +43,7 @@ async function fetchShellStatus(signal?: AbortSignal): Promise<ResolvedShellStat
       marketStatus: raw.market_status ?? getMarketStatus(new Date()),
       nowIst: raw.now_ist ?? new Date().toISOString(),
       staleData: Boolean(raw.stale_data),
+      quotesUpdatedAt: typeof raw.quotes_updated_at === "string" ? raw.quotes_updated_at : null,
       schedule: DEFAULT_MARKET_SCHEDULE,
       source: "shell-endpoint",
     };
@@ -62,7 +64,8 @@ async function fetchShellStatus(signal?: AbortSignal): Promise<ResolvedShellStat
         killSwitch: Boolean(cfg.risk?.kill_switch),
         marketStatus: getMarketStatus(new Date(), schedule),
         nowIst: new Date().toISOString(),
-        staleData: false,
+        staleData: true,
+        quotesUpdatedAt: null,
         schedule,
         source: "config-fallback",
       };
@@ -72,6 +75,7 @@ async function fetchShellStatus(signal?: AbortSignal): Promise<ResolvedShellStat
 }
 
 export function useShellStatus() {
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: SHELL_STATUS_QUERY_KEY,
     queryFn: ({ signal }) => fetchShellStatus(signal),
@@ -79,7 +83,7 @@ export function useShellStatus() {
     staleTime: 10_000,
   });
 
-  const toggleKillSwitch = useAction<{ enabled: boolean }, { enabled: boolean }>({
+  const killSwitchAction = useAction<{ enabled: boolean }, { enabled: boolean }>({
     actionKey: "risk-kill-switch",
     invalidateKeys: [SHELL_STATUS_QUERY_KEY],
     fn: ({ enabled }, { idempotencyKey }) =>
@@ -88,7 +92,26 @@ export function useShellStatus() {
         body: { enabled },
         idempotencyKey,
       }),
+    onSuccess: (result) => {
+      queryClient.setQueryData<ResolvedShellStatus>(SHELL_STATUS_QUERY_KEY, (prev) =>
+        prev === undefined ? prev : { ...prev, killSwitch: result.enabled },
+      );
+    },
   });
+
+  const refetchAfterAmbiguousFailure = async <T>(result: T | undefined): Promise<T | undefined> => {
+    if (result === undefined) {
+      await query.refetch();
+    }
+    return result;
+  };
+
+  const toggleKillSwitch = {
+    ...killSwitchAction,
+    execute: async (input: { enabled: boolean }) =>
+      refetchAfterAmbiguousFailure(await killSwitchAction.execute(input)),
+    retry: async () => refetchAfterAmbiguousFailure(await killSwitchAction.retry()),
+  };
 
   const authRequired = query.error instanceof ApiError && query.error.status === 401;
 
@@ -99,6 +122,7 @@ export function useShellStatus() {
       marketStatus: getMarketStatus(new Date()),
       nowIst: new Date().toISOString(),
       staleData: query.isError && !authRequired,
+      quotesUpdatedAt: null,
       schedule: DEFAULT_MARKET_SCHEDULE,
       source: "offline-default",
     }),
@@ -112,7 +136,11 @@ export function useShellStatus() {
     isFetching: query.isFetching,
     isError: query.isError,
     isStale: !authRequired && (status.staleData || query.isError),
-    lastUpdatedAt: query.dataUpdatedAt > 0 ? new Date(query.dataUpdatedAt) : null,
+    lastUpdatedAt: status.quotesUpdatedAt
+      ? new Date(status.quotesUpdatedAt)
+      : query.isError && query.dataUpdatedAt > 0
+        ? new Date(query.dataUpdatedAt)
+        : null,
     refetch: query.refetch,
     toggleKillSwitch,
   };

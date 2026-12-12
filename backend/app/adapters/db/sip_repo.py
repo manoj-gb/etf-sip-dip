@@ -446,6 +446,43 @@ class PgSipRepo:
                 ).all()
             return [await self._decision(session, str(item[0])) for item in rows]
 
+    async def search_decisions(self, needle: str, limit: int) -> list[StoredDecision]:
+        pattern = "%" + needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        async with self._sf() as session:
+            rows = (
+                (
+                    await session.execute(
+                        text(
+                            "SELECT id, plan_id, trading_date, verdict FROM daily_decisions "
+                            "WHERE lower(CAST(id AS TEXT)) LIKE :pat ESCAPE '\\' "
+                            "OR lower(CAST(verdict AS TEXT)) LIKE :pat ESCAPE '\\' "
+                            "OR CAST(trading_date AS TEXT) LIKE :pat ESCAPE '\\' "
+                            "ORDER BY trading_date DESC, id DESC LIMIT :limit"
+                        ),
+                        {"pat": pattern, "limit": limit},
+                    )
+                )
+                .mappings()
+                .all()
+            )
+        return [
+            StoredDecision(
+                id=str(row["id"]),
+                plan_id=int(row["plan_id"]),
+                trading_date=row["trading_date"],
+                verdict=str(row["verdict"]),
+                reasons=[],
+                snapshot={},
+                per_etf=[],
+                carry_before={},
+                carry_after={},
+                model_votes=[],
+                config_version=None,
+                evaluated_at=datetime.now(UTC),
+            )
+            for row in rows
+        ]
+
     async def set_replay(self, decision_id: str, status: str) -> None:
         async with self._sf() as session:
             await session.execute(

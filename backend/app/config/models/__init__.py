@@ -338,6 +338,10 @@ class BacktestConfig(_Group):
     tax: BacktestTaxConfig = Field(default_factory=BacktestTaxConfig)
 
 
+class UiConfig(_Group):
+    palette_search_debounce_ms: int = Field(default=200, ge=0, le=2000)
+
+
 class WorkerConfig(_Group):
     leader_lock_key: int = 1001
 
@@ -363,4 +367,5 @@ class AppConfig(_Group):
     cache: CacheConfig = Field(default_factory=CacheConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
     logging: LoggingConfig = Field(default_factory=LoggingConfig)
+    ui: UiConfig = Field(default_factory=UiConfig)
     worker: WorkerConfig = Field(default_factory=WorkerConfig)

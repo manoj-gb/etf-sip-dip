@@ -214,7 +214,7 @@ export function GalleryPage() {
             label="Carry-Forward Cash Pool"
             value={formatInr("4500")}
             delta="0.00"
-            subtitle="3 skipped sessions — deploys at 15:20 IST"
+            subtitle="3 skipped sessions — deploys at 15:00 IST"
           />
           <StatCard
             label="Realised Max Drawdown"
@@ -426,7 +426,7 @@ export function GalleryPage() {
                 items={[
                   { label: "Broker", value: "PaperBroker" },
                   { label: "Config Version", value: "v14" },
-                  { label: "Decision Window", value: "15:20 IST" },
+                  { label: "Decision Window", value: "15:00 IST" },
                   { label: "Idempotency Key", value: "plan-1:2026-12-11", tone: "up" },
                 ]}
               />
@@ -467,7 +467,7 @@ export function GalleryPage() {
         open={modalOpen}
         onOpenChange={setModalOpen}
         title="Dry-Run Preview"
-        description="Deterministic simulation using today's 15:20 IST snapshot."
+        description="Deterministic simulation using today's 15:00 IST snapshot."
         footer={
           <>
             <Button variant="secondary" onClick={() => setModalOpen(false)}>

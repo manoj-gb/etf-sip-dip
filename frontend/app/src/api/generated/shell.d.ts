@@ -77,6 +77,8 @@ export interface paths {
                                 at?: string;
                             };
                             stale_data?: boolean;
+                            /** Format: date-time */
+                            quotes_updated_at?: string | null;
                         };
                     };
                 };

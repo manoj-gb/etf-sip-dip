@@ -51,6 +51,7 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
   const handleKillSwitchClick = () => {
     if (killSwitchAction.isPending) return;
     if (killSwitchOn) {
+      killSwitchAction.reset();
       setConfirmRelease(true);
     } else if (status.killSwitchKnown) {
       void killSwitchAction.execute({ enabled: true });
@@ -214,7 +215,13 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
         isSlow={killSwitchAction.isSlow}
         error={killSwitchAction.error}
         onConfirm={handleConfirmRelease}
-        onRetry={() => void killSwitchAction.retry()}
+        onRetry={() =>
+          void killSwitchAction.execute({ enabled: false }).then((res) => {
+            if (res !== undefined) {
+              setConfirmRelease(false);
+            }
+          })
+        }
       >
         <p>
           Current execution mode is <strong className="text-text-heading">{modeLabel}</strong>.

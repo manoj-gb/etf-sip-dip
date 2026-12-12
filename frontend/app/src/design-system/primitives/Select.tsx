@@ -9,6 +9,7 @@ export interface SelectOption {
 
 export interface SelectProps {
   label?: string;
+  "aria-label"?: string;
   placeholder?: string;
   value: string;
   onValueChange: (value: string) => void;
@@ -19,6 +20,7 @@ export interface SelectProps {
 
 export function Select({
   label,
+  "aria-label": ariaLabel,
   placeholder = "Select...",
   value,
   onValueChange,
@@ -37,6 +39,7 @@ export function Select({
       <RadixSelect.Root value={value} onValueChange={onValueChange} disabled={disabled}>
         <RadixSelect.Trigger
           id={id}
+          aria-label={ariaLabel}
           aria-invalid={error ? true : undefined}
           className={`inline-flex h-[34px] items-center justify-between gap-2 rounded-control border bg-raised px-2.5 text-control text-text-heading focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-55 ${
             error ? "border-down" : "border-border hover:border-border-strong"

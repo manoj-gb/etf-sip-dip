@@ -236,7 +236,7 @@ export const States: Story = {
         </div>
         <EmptyState
           title="No paper orders yet"
-          description="Run today's dry-run or wait for the 15:20 IST schedule."
+          description="Run today's dry-run or wait for the 15:00 IST decision window."
           actionLabel="Run Dry-Run"
           onAction={() => {}}
         />

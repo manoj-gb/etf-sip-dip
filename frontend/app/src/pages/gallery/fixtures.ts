@@ -229,7 +229,7 @@ export const SAMPLE_TIMELINE_EVENTS: TimelineEvent[] = [
   {
     id: "evt-1",
     timestamp: "2026-12-11T09:50:00Z",
-    title: "Market snapshot captured (15:20 IST)",
+    title: "Market snapshot captured (15:00 IST)",
     detail: "NIFTYBEES -0.62% vs prev close; circuit breakers closed",
     tone: "info",
     correlationId: "cid-snap-101",
@@ -253,8 +253,8 @@ export const SAMPLE_TIMELINE_EVENTS: TimelineEvent[] = [
 ];
 
 export const SAMPLE_CONFIG_DIFF: DiffEntry[] = [
-  { path: "sip.daily_budget_inr", before: "1500", after: "2000" },
-  { path: "sip.dip_threshold_pct", before: "-0.40", after: "-0.50" },
-  { path: "sip.max_carry_days", before: "5", after: "5" },
-  { path: "sip.decision_time_ist", before: "15:20", after: "15:20" },
+  { path: "sip.monthly_budget_inr", before: "30000", after: "35000" },
+  { path: "dip_rules.min_drop_pct", before: "0.0", after: "0.5" },
+  { path: "dip_rules.force_deploy_last_n_days", before: "2", after: "2" },
+  { path: "schedule.decision_window_start", before: "15:00", after: "15:00" },
 ];

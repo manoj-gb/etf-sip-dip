@@ -27,10 +27,13 @@ export interface ConfigGroupSchema {
   properties: readonly ConfigPropertySchema[];
 }
 
-const SECRET_KEY_RE = /(password|secret|token|api_key|authorization)/i;
+const SECRET_KEY_RE = /(password|secret|api_key|authorization)/i;
+const TOKEN_SECRET_RE = /(^|[._-])((access_|refresh_|api_|bot_)?token)$/i;
 
 export function isSecretKey(key: string): boolean {
-  return SECRET_KEY_RE.test(key);
+  if (SECRET_KEY_RE.test(key)) return true;
+  const leaf = key.split(".").pop() ?? key;
+  return TOKEN_SECRET_RE.test(leaf);
 }
 
 export function validateConfigValue(
@@ -155,13 +158,7 @@ export function ConfigField({ schema, value, onChange, disabled = false }: Confi
             }
             value={String(value)}
             onChange={(e) => {
-              const raw = e.target.value;
-              if (schema.type === "integer" || schema.type === "number") {
-                const parsed = Number(raw);
-                onChange(raw.trim() !== "" && Number.isFinite(parsed) ? parsed : raw);
-              } else {
-                onChange(raw);
-              }
+              onChange(e.target.value);
             }}
             disabled={disabled}
             error={error}

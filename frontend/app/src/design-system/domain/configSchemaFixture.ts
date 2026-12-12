@@ -9,7 +9,7 @@ export const CONFIG_SCHEMA_FIXTURE: readonly ConfigGroupSchema[] = [
   {
     id: "sip",
     title: "SIP",
-    description: "Monthly ETF SIP budget, carry-forward cap, and dip allocation behaviour.",
+    description: "Monthly ETF SIP budget for the active plan.",
     properties: [
       {
         key: "sip.monthly_budget_inr",
@@ -22,33 +22,40 @@ export const CONFIG_SCHEMA_FIXTURE: readonly ConfigGroupSchema[] = [
         maximum: 10000000,
         unit: "INR",
       },
+    ],
+  },
+  {
+    id: "dip_rules",
+    title: "Dip rules",
+    description: "Down-day threshold, reference price, and month-end force deploy.",
+    properties: [
       {
-        key: "sip.max_carry_days",
-        title: "Max Carry Days",
-        description: "Force-deploy accumulated carry after this many consecutive skipped sessions.",
-        type: "integer",
-        default: 5,
-        minimum: 1,
-        maximum: 22,
-        unit: "days",
-      },
-      {
-        key: "sip.dip_reference",
+        key: "dip_rules.reference_price",
         title: "Dip Reference Price",
-        description: "Baseline price used to measure intraday dip percentage.",
+        description: "Baseline price used to measure the dip percentage.",
         type: "string",
-        enum: ["prev_close", "open", "vwap"],
+        enum: ["prev_close", "open", "vwap", "sma_n"],
         default: "prev_close",
       },
       {
-        key: "sip.min_drop_pct",
+        key: "dip_rules.min_drop_pct",
         title: "Minimum Dip Threshold",
-        description: "Percentage drop required to trigger a buy decision.",
+        description: "Down-day threshold: price below the reference by at least this percent.",
         type: "number",
-        default: 0.5,
+        default: 0,
         minimum: 0,
         maximum: 10,
         unit: "%",
+      },
+      {
+        key: "dip_rules.force_deploy_last_n_days",
+        title: "Force Deploy Last N Days",
+        description: "Force-deploy accumulated carry in the last N trading days of the month.",
+        type: "integer",
+        default: 2,
+        minimum: 1,
+        maximum: 22,
+        unit: "days",
       },
     ],
   },
@@ -68,18 +75,26 @@ export const CONFIG_SCHEMA_FIXTURE: readonly ConfigGroupSchema[] = [
       {
         key: "schedule.decision_window_start",
         title: "Decision Window Start (IST)",
-        description: "Time when daily dip evaluation captures quotes and places orders.",
+        description: "Earliest time the daily dip evaluation may run.",
         type: "string",
         format: "time",
-        default: "15:10",
+        default: "15:00",
+      },
+      {
+        key: "schedule.decision_window_end",
+        title: "Decision Window End (IST)",
+        description: "Latest time for the decision and first order.",
+        type: "string",
+        format: "time",
+        default: "15:15",
       },
       {
         key: "schedule.order_cutoff",
-        title: "Order Reconciliation Cutoff (IST)",
-        description: "Cancel unfilled limit orders and reconcile fills into paper/live ledger.",
+        title: "Order Cutoff (IST)",
+        description: "Cancel unfilled limit orders and reconcile fills into the paper/live ledger.",
         type: "string",
         format: "time",
-        default: "15:25",
+        default: "15:20",
       },
     ],
   },
@@ -105,13 +120,33 @@ export const CONFIG_SCHEMA_FIXTURE: readonly ConfigGroupSchema[] = [
         default: false,
       },
       {
-        key: "risk.max_daily_order_inr",
-        title: "Max Daily Order Cap",
+        key: "risk.max_inr_per_day",
+        title: "Max INR Per Day",
         description: "Hard ceiling on combined order notional per trading session.",
         type: "number",
         format: "currency-inr",
-        default: "25000",
+        default: "100000",
         minimum: 1000,
+        unit: "INR",
+      },
+      {
+        key: "risk.max_orders_per_day",
+        title: "Max Orders Per Day",
+        description: "Hard ceiling on automated order count per trading session.",
+        type: "integer",
+        default: 6,
+        minimum: 1,
+        maximum: 50,
+        unit: "orders",
+      },
+      {
+        key: "risk.max_single_order_inr",
+        title: "Max Single Order",
+        description: "Hard ceiling on a single order notional.",
+        type: "number",
+        format: "currency-inr",
+        default: "50000",
+        minimum: 500,
         unit: "INR",
       },
     ],
@@ -121,16 +156,43 @@ export const CONFIG_SCHEMA_FIXTURE: readonly ConfigGroupSchema[] = [
     title: "ML",
     description: "Model lab shadow scoring and promotion thresholds.",
     properties: [
+      ...(
+        [
+          "baseline_always",
+          "baseline_dip",
+          "logreg",
+          "hgb",
+          "xgb",
+          "lgbm",
+          "ensemble",
+          "jev",
+        ] as const
+      ).map((model) => ({
+        key: `ml.mode_per_model.${model}`,
+        title:
+          model === "baseline_always"
+            ? "Baseline always mode"
+            : model === "baseline_dip"
+              ? "Baseline dip mode"
+              : model === "logreg"
+                ? "Logreg mode"
+                : model === "hgb"
+                  ? "Hgb mode"
+                  : model === "xgb"
+                    ? "Xgb mode"
+                    : model === "lgbm"
+                      ? "Lgbm mode"
+                      : model === "ensemble"
+                        ? "Ensemble mode"
+                        : "Jev mode",
+        description: "off ignores the model, shadow records it, gating lets it block buys.",
+        type: "string" as const,
+        enum: ["off", "shadow", "gating"],
+        default: "shadow",
+      })),
       {
-        key: "ml.shadow_only",
-        title: "Shadow Mode Only",
-        description: "Score predictions without gating SIP orders until models beat baselines.",
-        type: "boolean",
-        default: true,
-      },
-      {
-        key: "ml.jev_api_key",
-        title: "Jev API Key",
+        key: "TYPESAFE_API_KEY",
+        title: "Typesafe API Key",
         description: "Secret credential — never editable or echoed via UI config.",
         type: "string",
         default: "",

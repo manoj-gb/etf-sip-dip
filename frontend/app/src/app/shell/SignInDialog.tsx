@@ -116,7 +116,7 @@ export function SignInDialog({ open, onAuthenticated }: SignInDialogProps) {
             isSlow={loginAction.isSlow}
             error={loginAction.error}
             onAction={submit}
-            onRetry={() => void loginAction.retry()}
+            onRetry={submit}
           />
         </div>
       </form>

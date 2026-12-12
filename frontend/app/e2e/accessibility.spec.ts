@@ -21,6 +21,12 @@ test.describe("WCAG 2.1 AA Automated Accessibility Audit (axe-core)", () => {
       await page.goto(route.path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
+      if (route.path === "/app/settings") {
+        await page.getByRole("tab", { name: "Editor" }).click();
+        await page.getByRole("button", { name: "Dip rules" }).click();
+        await expect(page.getByRole("combobox", { name: "Dip Reference Price" })).toBeVisible();
+      }
+
       // Switch to Light theme explicitly when running under chromium-light project
       if (testInfo.project.name === "chromium-light") {
         await page

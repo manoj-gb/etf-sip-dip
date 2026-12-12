@@ -92,6 +92,36 @@ describe("useAction", () => {
     expect(seenKeys[2]).not.toBe(seenKeys[1]);
   });
 
+  it("rotates the Idempotency-Key when a later execute uses a different payload after failure", async () => {
+    const queryClient = new QueryClient();
+    const seen: { enabled: boolean; key: string }[] = [];
+
+    const fn = vi.fn(async (input: { enabled: boolean }, ctx: { idempotencyKey: string }) => {
+      seen.push({ enabled: input.enabled, key: ctx.idempotencyKey });
+      if (input.enabled) {
+        throw new ApiError(500, "kill switch timeout", "corr-ks-timeout");
+      }
+      return { enabled: false };
+    });
+
+    const { result } = renderHook(
+      () => useAction<{ enabled: boolean }, { enabled: boolean }>({ actionKey: "ks-rotate", fn }),
+      { wrapper: createWrapper(queryClient) },
+    );
+
+    await act(async () => {
+      await result.current.execute({ enabled: true });
+    });
+    expect(result.current.status).toBe("error");
+
+    await act(async () => {
+      await result.current.execute({ enabled: false });
+    });
+    expect(seen).toHaveLength(2);
+    expect(seen[1]?.key).not.toBe(seen[0]?.key);
+    expect(seen[1]?.enabled).toBe(false);
+  });
+
   it("sets isSlow after slowThresholdMs and invalidates related query keys on success", async () => {
     vi.useFakeTimers();
     const queryClient = new QueryClient();
