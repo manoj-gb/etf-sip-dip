@@ -38,9 +38,7 @@ async def _etf(container) -> None:
             )
         ]
     )
-    container.market = FakeMarketData(
-        {"SMALLCAP": Quote("SMALLCAP", 9900, container.clock.now_utc())}
-    )
+    container.market = FakeMarketData({"SMALLCAP": Quote("SMALLCAP", 9900, container.clock.now_utc())})
     container.calendar._cache.set("calendar:0", TradingCalendar(set(), set()))
 
 

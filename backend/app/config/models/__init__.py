@@ -25,8 +25,7 @@ class MarketConfig(_Group):
     holiday_url: str = "https://www.nseindia.com/api/holiday-master?type=trading"
     holiday_referer: str = "https://www.nseindia.com/resource-center/exchange-communication-holidays"
     holiday_user_agent: str = (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/124.0 Safari/537.36"
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
     )
     holiday_segment: str = "CM"
     holiday_retry_sec: int = Field(default=300, ge=1)

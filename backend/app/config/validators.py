@@ -18,12 +18,7 @@ def _err(path: str, message: str) -> dict[str, str]:
 def validate_config(cfg: AppConfig) -> None:
     errors: list[dict[str, str]] = []
     schedule = cfg.schedule
-    if not (
-        schedule.decision_window_start
-        < schedule.decision_window_end
-        <= schedule.order_cutoff
-        <= cfg.market.close
-    ):
+    if not (schedule.decision_window_start < schedule.decision_window_end <= schedule.order_cutoff <= cfg.market.close):
         errors.append(
             _err(
                 "schedule.decision_window_start",

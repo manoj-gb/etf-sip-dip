@@ -78,15 +78,11 @@ class PgSipRepo:
             return await self._plan(session, plan_id)
 
     async def _plan(self, session, plan_id: int) -> Plan:
-        row = (
-            await session.execute(text("SELECT * FROM sip_plans WHERE id = :id"), {"id": plan_id})
-        ).mappings().one()
+        row = (await session.execute(text("SELECT * FROM sip_plans WHERE id = :id"), {"id": plan_id})).mappings().one()
         ids = {etf_id: symbol for symbol, etf_id in (await self._ids(session)).items()}
         alloc_rows = (
             await session.execute(
-                text(
-                    "SELECT etf_id, target_weight, min_weight, max_weight FROM plan_allocations WHERE plan_id = :id"
-                ),
+                text("SELECT etf_id, target_weight, min_weight, max_weight FROM plan_allocations WHERE plan_id = :id"),
                 {"id": plan_id},
             )
         ).all()
@@ -276,9 +272,7 @@ class PgSipRepo:
 
     async def has_ref(self, ref: str) -> bool:
         async with self._sf() as session:
-            found = (
-                await session.execute(text("SELECT 1 FROM cash_ledger WHERE ref_id = :ref"), {"ref": ref})
-            ).first()
+            found = (await session.execute(text("SELECT 1 FROM cash_ledger WHERE ref_id = :ref"), {"ref": ref})).first()
         return found is not None
 
     async def add_cash(self, row: StoredCash) -> StoredCash:
@@ -380,8 +374,10 @@ class PgSipRepo:
 
     async def _decision(self, session, decision_id: str) -> StoredDecision | None:
         row = (
-            await session.execute(text("SELECT * FROM daily_decisions WHERE id = :id"), {"id": decision_id})
-        ).mappings().first()
+            (await session.execute(text("SELECT * FROM daily_decisions WHERE id = :id"), {"id": decision_id}))
+            .mappings()
+            .first()
+        )
         if row is None:
             return None
         return StoredDecision(

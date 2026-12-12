@@ -235,9 +235,7 @@ async def test_secret_roundtrip_and_breaker_row() -> None:
     await store.put("dhan", "token-value", updated_at=clock.now_utc())
     assert await store.get("dhan") == "token-value"
     repo = MemoryProviderRepo()
-    await repo.save(
-        ProviderState(provider="angel", kind="data", breaker_state="open", opened_at=clock.now_utc())
-    )
+    await repo.save(ProviderState(provider="angel", kind="data", breaker_state="open", opened_at=clock.now_utc()))
     loaded = await repo.get("angel")
     assert loaded is not None
     assert loaded.breaker_state == "open"

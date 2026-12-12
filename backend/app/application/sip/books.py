@@ -29,9 +29,7 @@ async def post(
         return
     rows = await repo.cash_for(plan_id)
     balance = (rows[-1].balance_after_paise if rows else 0) + amount
-    await repo.add_cash(
-        StoredCash(0, plan_id, entry_type, symbol, amount, balance, decision_id, ref, ts)
-    )
+    await repo.add_cash(StoredCash(0, plan_id, entry_type, symbol, amount, balance, decision_id, ref, ts))
 
 
 async def post_decision_cash(repo: object, decision, ts: object) -> None:

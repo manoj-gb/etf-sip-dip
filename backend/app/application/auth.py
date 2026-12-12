@@ -71,9 +71,7 @@ class AuthService:
         self._login_repo = login_repo
         self._hasher = hasher or PasswordHasher()
         self._admin_hash = self._hasher.hash(settings.admin_password)
-        self._viewer_hash = (
-            self._hasher.hash(settings.viewer_password) if settings.viewer_password else None
-        )
+        self._viewer_hash = self._hasher.hash(settings.viewer_password) if settings.viewer_password else None
         self._serializer = URLSafeSerializer(settings.app_secret_key, salt="insider-session")
         self.guard = LoginGuard(clock, per_min=5, failures=5, lockout_minutes=15)
 
@@ -107,8 +105,8 @@ class AuthService:
                 totp_ok = False
             else:
                 totp_ok = pyotp.TOTP(self._settings.totp_secret).verify(
-                totp, valid_window=1, for_time=self._clock.now_utc()
-            )
+                    totp, valid_window=1, for_time=self._clock.now_utc()
+                )
         success = role is not None and totp_ok
         locked_until = self.guard.record(ip, success)
         await self._login_repo.add(

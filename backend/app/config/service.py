@@ -59,9 +59,7 @@ class ConfigService:
         validate_config(cfg)
         return cfg
 
-    async def save(
-        self, changes: dict, *, actor: str, reason: str | None, dry_run: bool = False
-    ) -> ConfigVersion:
+    async def save(self, changes: dict, *, actor: str, reason: str | None, dry_run: bool = False) -> ConfigVersion:
         cleaned = strip_secret_keys(changes)
         assert isinstance(cleaned, dict)
         latest = await self._repo.latest()

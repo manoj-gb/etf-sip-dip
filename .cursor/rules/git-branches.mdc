@@ -1,0 +1,26 @@
+---
+description: Agents must leave main and use a named branch before any change
+alwaysApply: true
+---
+
+# Branch before changing anything
+
+Before any file edit, commit, or push, check the current branch.
+
+If the branch is `main`, create a new branch from `main` and switch to it first. Make the change on that branch. Open a pull request to merge it.
+
+Name the branch for the kind of change:
+
+- New behaviour: `feat/<short-name>`
+- Bug fix: `fix/<short-name>`
+- Documentation: `docs/<short-name>`
+- Tests: `test/<short-name>`
+- Chores: `chore/<short-name>`
+- Refactor: `refactor/<short-name>`
+- CI: `ci/<short-name>`
+- Performance: `perf/<short-name>`
+- Build: `build/<short-name>`
+
+Spec feature work may also use `NNN-short-name`, for example `003-sip-dip-engine-paper-ledger`.
+
+Do not push `main`.

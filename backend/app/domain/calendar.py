@@ -23,9 +23,7 @@ def next_trading_day(day: date, holidays: set[date], special_sessions: set[date]
     raise ValueError("no trading day within 366 days")
 
 
-def trading_days_in_month(
-    year: int, month: int, holidays: set[date], special_sessions: set[date]
-) -> list[date]:
+def trading_days_in_month(year: int, month: int, holidays: set[date], special_sessions: set[date]) -> list[date]:
     _, last = cal.monthrange(year, month)
     days = [date(year, month, day_num) for day_num in range(1, last + 1)]
     return [day for day in days if is_trading_day(day, holidays, special_sessions)]

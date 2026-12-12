@@ -25,8 +25,7 @@ class PgCalendarRepo:
         async with self._sf() as session:
             await session.execute(
                 text(
-                    "DELETE FROM trading_calendar WHERE source = 'nse' "
-                    "AND date_part('year', date)::int = ANY(:years)"
+                    "DELETE FROM trading_calendar WHERE source = 'nse' AND date_part('year', date)::int = ANY(:years)"
                 ),
                 {"years": years},
             )

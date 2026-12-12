@@ -31,14 +31,10 @@ async def reconcile_all(container) -> int:
                 StoredFill(0, order.id, filled_qty, price, container.clock.now_utc(), f"{order.client_order_id}:fill")
             )
             bill = charge_for("buy", filled_qty * price, cfg.broker.cost_schedule)
-            await container.sip.insert_charge(
-                _charge(fill.id, bill, cfg.broker.cost_schedule)
-            )
+            await container.sip.insert_charge(_charge(fill.id, bill, cfg.broker.cost_schedule))
             await post_charge(container.sip, order, fill.id, bill.total_paise, container.clock.now_utc())
             acquired = order.placed_at.date() if order.placed_at else container.clock.today_ist()
-            await container.sip.insert_lot(
-                StoredLot(0, order.symbol, fill.id, filled_qty, filled_qty, price, acquired)
-            )
+            await container.sip.insert_lot(StoredLot(0, order.symbol, fill.id, filled_qty, filled_qty, price, acquired))
             await container.notifier.send("fill", f"{order.symbol} filled {filled_qty} at {price} paise")
             count += 1
         actual = filled_qty * price

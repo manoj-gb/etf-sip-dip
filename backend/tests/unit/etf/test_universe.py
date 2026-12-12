@@ -27,9 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 def _etf(
     symbol: str, category: str = "EQUITY", status: str = "active", expense: str = "0.20"
 ) -> tuple[StoredEtf, dict]:
-    stored = StoredEtf(
-        symbol, f"IN{symbol}", symbol, "AMC", category, "Nifty Smallcap 250", date(2020, 1, 1), status
-    )
+    stored = StoredEtf(symbol, f"IN{symbol}", symbol, "AMC", category, "Nifty Smallcap 250", date(2020, 1, 1), status)
     metrics = {
         "expense_ratio_pct": {
             "value": expense,
@@ -52,10 +50,19 @@ def _listing(symbol: str, isin: str, name: str, underlying: str) -> EtfListing:
 
 
 def _row(symbol: str, category: str, expense: str, status: str = "active") -> ScreenRow:
-    return ScreenRow(symbol, symbol, category, status, "IN", "AMC", "Nifty Smallcap 250", {
-        "expense_ratio_pct": {"value": expense, "unit": "pct", "reason": None},
-        "avg_traded_value_3m": {"value": "20000000", "unit": "inr", "reason": None},
-    })
+    return ScreenRow(
+        symbol,
+        symbol,
+        category,
+        status,
+        "IN",
+        "AMC",
+        "Nifty Smallcap 250",
+        {
+            "expense_ratio_pct": {"value": expense, "unit": "pct", "reason": None},
+            "avg_traded_value_3m": {"value": "20000000", "unit": "inr", "reason": None},
+        },
+    )
 
 
 def test_search_uses_the_exchange_underlying_name() -> None:
@@ -109,8 +116,17 @@ async def test_failed_ingest_keeps_previous_rows_and_alerts(monkeypatch) -> None
     notifier = RecordingNotifier()
     listing = _listing("SMALLCAP", "INF000000001", "Small", "Nifty Smallcap 250")
     bar = DailyBar(
-        "SMALLCAP", date(2026, 11, 10), Decimal("100"), Decimal("101"), Decimal("99"), Decimal("100"),
-        10, Decimal("1000"), "INF000000001", "EQ", "nse_bhavcopy",
+        "SMALLCAP",
+        date(2026, 11, 10),
+        Decimal("100"),
+        Decimal("101"),
+        Decimal("99"),
+        Decimal("100"),
+        10,
+        Decimal("1000"),
+        "INF000000001",
+        "EQ",
+        "nse_bhavcopy",
     )
     await apply_batch(repo, IngestBatch([listing], [bar], [], [], [], []))
     cfg = AppConfig()

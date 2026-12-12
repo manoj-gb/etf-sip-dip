@@ -59,9 +59,7 @@ def _run(
 ):
     results = []
     for legs in days:
-        result = evaluate_day(
-            DayInput(legs, carry, budget, deployed, accrued, remaining, rules)
-        )
+        result = evaluate_day(DayInput(legs, carry, budget, deployed, accrued, remaining, rules))
         results.append(result)
         carry = result.carry_after
         accrued = result.accrued_paise
@@ -130,9 +128,7 @@ def test_e3_pulls_forward_half_of_the_unaccrued_budget() -> None:
         _leg("B", "0.3", 80, "81.88"),
         _leg("C", "0.3", 120, "122.82"),
     )
-    result = evaluate_day(
-        DayInput(legs, (), budget, 0, inr_to_paise(18000), 11, rules)
-    )
+    result = evaluate_day(DayInput(legs, (), budget, 0, inr_to_paise(18000), 11, rules))
     assert result.verdict == "BUY"
     assert result.spent_paise == inr_to_paise(12000)
     assert result.pull_paise == inr_to_paise(10000)
@@ -150,9 +146,7 @@ def test_e4_forces_the_carry_out_on_the_last_days_without_a_dip() -> None:
         _leg("C", "0.3", 90, 89),
     )
     carry = ((POOL, inr_to_paise(7000)),)
-    result = evaluate_day(
-        DayInput(legs, carry, budget, 0, inr_to_paise(7000), 2, rules)
-    )
+    result = evaluate_day(DayInput(legs, carry, budget, 0, inr_to_paise(7000), 2, rules))
     assert result.verdict == "FORCED_BUY"
     assert result.spent_paise == inr_to_paise(9000)
     assert dict(result.carry_after)[POOL] == 0
@@ -165,9 +159,7 @@ def test_e5_keeps_the_expensive_premium_share_in_carry() -> None:
         _leg("B", "0.3", 80, 81, premium_pct=Decimal("0.8")),
         _leg("C", "0.3", 120, 121),
     )
-    result = evaluate_day(
-        DayInput(legs, (), inr_to_paise(8000), 0, 0, 1, rules)
-    )
+    result = evaluate_day(DayInput(legs, (), inr_to_paise(8000), 0, 0, 1, rules))
     assert result.verdict == "BUY"
     assert {order.symbol for order in result.orders} == {"A", "C"}
     spent = {order.symbol: order.spend_paise for order in result.orders}
@@ -195,9 +187,7 @@ def test_gating_blocks_a_dip_but_not_a_forced_day() -> None:
     blocked = evaluate_day(DayInput(legs, (), inr_to_paise(2000), 0, 0, 10, rules, votes))
     assert blocked.verdict == "BLOCKED"
     assert blocked.orders == ()
-    forced = evaluate_day(
-        DayInput(legs, (), inr_to_paise(2000), 0, 0, 2, rules, votes)
-    )
+    forced = evaluate_day(DayInput(legs, (), inr_to_paise(2000), 0, 0, 2, rules, votes))
     assert forced.verdict == "FORCED_BUY"
 
 

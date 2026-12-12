@@ -138,9 +138,7 @@ class MemoryJobRepo:
                 return existing
             return None
 
-    async def finish(
-        self, record_id: int, status: str, finished_at: datetime, detail: dict
-    ) -> None:
+    async def finish(self, record_id: int, status: str, finished_at: datetime, detail: dict) -> None:
         for row in self.rows.values():
             if row.id == record_id:
                 row.status = status

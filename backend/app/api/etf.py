@@ -104,9 +104,7 @@ async def compare_etfs(
     cfg, etfs, snapshots, _runs = await _context(container)
     chosen = [symbol.strip() for symbol in symbols.split(",") if symbol.strip()]
     try:
-        rows = compare_rows(
-            etfs, snapshots, chosen, limit=cfg.screener.compare_limit, liquidity_floor=_floor(cfg)
-        )
+        rows = compare_rows(etfs, snapshots, chosen, limit=cfg.screener.compare_limit, liquidity_floor=_floor(cfg))
     except TooManySymbols as exc:
         raise HTTPException(status_code=422, detail="compare_limit") from exc
     except UnknownSymbol as exc:

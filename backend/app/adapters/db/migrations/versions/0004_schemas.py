@@ -105,9 +105,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute(
-        "DO $$ BEGIN EXECUTE format('ALTER DATABASE %I RESET search_path', current_database()); END $$"
-    )
+    op.execute("DO $$ BEGIN EXECUTE format('ALTER DATABASE %I RESET search_path', current_database()); END $$")
     for statement in _statements(to_schema=False):
         op.execute(statement)
     for schema in reversed(SCHEMAS):

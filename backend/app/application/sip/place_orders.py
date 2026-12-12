@@ -81,9 +81,7 @@ async def place_for_decision(container, decision) -> list[StoredOrder]:
 
 
 async def _send(container, broker, cfg, order: StoredOrder) -> None:
-    request = OrderRequest(
-        order.client_order_id, order.symbol, order.side, order.qty, order.limit_price_paise
-    )
+    request = OrderRequest(order.client_order_id, order.symbol, order.side, order.qty, order.limit_price_paise)
     try:
         placed = await broker.place_order(request)
         attempts = cfg.execution.reprice_attempts
