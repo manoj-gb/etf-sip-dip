@@ -31,6 +31,7 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[dev]"
       - run: ruff check app tests
+      - run: ruff format --check app tests
       - run: pytest -q
 
   frontend:
@@ -89,12 +90,30 @@ jobs:
           alembic upgrade head
       - run: pytest -q tests/integration
 
+  workflow:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install actionlint
+        run: |
+          curl -sSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash | bash -s -- 1.7.7
+          ./actionlint -color
+
   docker:
     name: Docker build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t insider-api:ci ./backend
+      - uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: insider-api:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          vuln-type: os,library
 
   security:
     name: Secret and dependency scan

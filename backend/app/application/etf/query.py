@@ -127,9 +127,7 @@ def compare_rows(etfs, snapshots, symbols: list[str], *, limit: int, liquidity_f
 
 def bars_payload(bars: list[StoredBar], *, start: date | None, end: date | None, interval: str) -> list[dict]:
     chosen = [
-        bar
-        for bar in bars
-        if (start is None or bar.trading_date >= start) and (end is None or bar.trading_date <= end)
+        bar for bar in bars if (start is None or bar.trading_date >= start) and (end is None or bar.trading_date <= end)
     ]
     return [
         {
@@ -199,10 +197,7 @@ def csv_for(page) -> str:
 
 
 def basket_payload(legs: list[BasketLeg]) -> list[dict]:
-    return [
-        {"symbol": leg.symbol, "target_weight": format(leg.target_weight, "f")}
-        for leg in legs
-    ]
+    return [{"symbol": leg.symbol, "target_weight": format(leg.target_weight, "f")} for leg in legs]
 
 
 def _bound(value: object) -> Decimal | None:

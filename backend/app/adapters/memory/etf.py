@@ -72,11 +72,15 @@ class MemoryEtfRepo:
         current = self.fundamentals.get(row.symbol)
         if current is None or row.as_of >= current.as_of:
             aum = row.aum_inr if row.aum_inr is not None else (current.aum_inr if current else None)
-            expense = row.expense_ratio_pct if row.expense_ratio_pct is not None else (
-                current.expense_ratio_pct if current else None
+            expense = (
+                row.expense_ratio_pct
+                if row.expense_ratio_pct is not None
+                else (current.expense_ratio_pct if current else None)
             )
-            source = row.source if row.expense_ratio_pct is not None or row.aum_inr is not None else (
-                current.source if current else row.source
+            source = (
+                row.source
+                if row.expense_ratio_pct is not None or row.aum_inr is not None
+                else (current.source if current else row.source)
             )
             self.fundamentals[row.symbol] = replace(row, aum_inr=aum, expense_ratio_pct=expense, source=source)
 

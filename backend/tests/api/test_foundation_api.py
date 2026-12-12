@@ -70,9 +70,7 @@ async def test_config_audit_jobs_and_risk(client) -> None:
     assert again.status_code == 409
 
     assert (await client.put("/api/v1/risk/kill-switch", json={"enabled": True})).json()["enabled"] is True
-    blocked = await client.put(
-        "/api/v1/risk/mode", json={"mode": "live", "confirmation": "ENABLE LIVE"}
-    )
+    blocked = await client.put("/api/v1/risk/mode", json={"mode": "live", "confirmation": "ENABLE LIVE"})
     assert blocked.status_code == 412
 
     keyed = await client.get("/api/v1/config", headers={"x-api-key": "test-api-key"})

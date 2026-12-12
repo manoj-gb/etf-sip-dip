@@ -20,9 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ENUM, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-JOB_STATUS = ENUM(
-    "started", "succeeded", "failed", "skipped", name="job_status", create_type=False
-)
+JOB_STATUS = ENUM("started", "succeeded", "failed", "skipped", name="job_status", create_type=False)
 CALENDAR_SOURCE = ENUM("nse", "override", name="calendar_source", create_type=False)
 PROVIDER_KIND = ENUM("broker", "data", name="provider_kind", create_type=False)
 BREAKER_STATE = ENUM("closed", "open", "half_open", name="breaker_state", create_type=False)
@@ -41,9 +39,7 @@ class ConfigVersionRow(Base):
     snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)
     diff: Mapped[dict] = mapped_column(JSONB, nullable=False)
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
-    rolled_back_from: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("config_versions.id"), nullable=True
-    )
+    rolled_back_from: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("config_versions.id"), nullable=True)
 
 
 class AuditEventRow(Base):
@@ -56,9 +52,7 @@ class AuditEventRow(Base):
     entity_type: Mapped[str] = mapped_column(Text, nullable=False)
     entity_id: Mapped[str] = mapped_column(Text, nullable=False)
     correlation_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
-    config_version: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("config_versions.id"), nullable=True
-    )
+    config_version: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("config_versions.id"), nullable=True)
     payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
 
 
@@ -73,9 +67,7 @@ class JobRunRow(Base):
     status: Mapped[str] = mapped_column(JOB_STATUS, nullable=False)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    config_version: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("config_versions.id"), nullable=True
-    )
+    config_version: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("config_versions.id"), nullable=True)
     detail: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
 
 

@@ -145,9 +145,7 @@ def build_container(
             settings.app_secret_key,
         ],
     )
-    config_repo, audit_repo, job_repo, provider_repo, secret_repo, login_repo, engine, factory = _repos(
-        settings
-    )
+    config_repo, audit_repo, job_repo, provider_repo, secret_repo, login_repo, engine, factory = _repos(settings)
     config_cache = TTLCache(ttl_sec=10, clock=clock)
     config = ConfigService(settings.config_dir, config_repo, clock, config_cache)
     audit = AuditService(audit_repo, clock)

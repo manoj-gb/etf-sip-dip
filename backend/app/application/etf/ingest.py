@@ -74,17 +74,13 @@ async def apply_batch(repo: object, batch: IngestBatch) -> int:
             etf = replace(etf, amc=nav.amc)
             await repo.upsert_etfs([etf])
             by_isin[etf.isin] = etf
-        await repo.upsert_nav(
-            StoredNav(etf.symbol, nav.as_of, nav.nav, nav.nav, nav.source)
-        )
+        await repo.upsert_nav(StoredNav(etf.symbol, nav.as_of, nav.nav, nav.nav, nav.source))
     for expense in batch.expenses:
         etf = by_name.get(expense.scheme_name.casefold())
         if etf is None:
             continue
         ratio = expense.direct_ter_pct if expense.direct_ter_pct is not None else expense.regular_ter_pct
-        await repo.upsert_fundamental(
-            StoredFundamental(etf.symbol, expense.as_of, None, ratio, expense.source)
-        )
+        await repo.upsert_fundamental(StoredFundamental(etf.symbol, expense.as_of, None, ratio, expense.source))
     for row in batch.fundamentals:
         if row.symbol not in symbols:
             continue

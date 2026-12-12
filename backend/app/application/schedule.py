@@ -83,7 +83,5 @@ def trigger_specs(cfg: AppConfig) -> list[dict[str, object]]:
         assert scheduled is not None
         specs.append({"id": name, "hour": scheduled.hour, "minute": scheduled.minute, "day_of_week": "*"})
     day_name, scheduled = parse_retrain(cfg.schedule.retrain)
-    specs.append(
-        {"id": "retrain", "hour": scheduled.hour, "minute": scheduled.minute, "day_of_week": day_name}
-    )
+    specs.append({"id": "retrain", "hour": scheduled.hour, "minute": scheduled.minute, "day_of_week": day_name})
     return specs

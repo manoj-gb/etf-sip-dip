@@ -78,7 +78,9 @@ Turn tasks into verifiable goals and loop until verified:
 Do not add duplicate skill folders elsewhere (`.agents/`, `.claude/`); `.cursor/skills/` is the single set.
 
 ## 9. Git conventions
-- Branch per spec: `NNN-short-name`; `main` protected; changes via PR with CI green.
+- Work only on a branch. Before any file change, commit, or push, check the current branch. If it is `main`, create and switch to a new branch from `main` first.
+- Name the branch for the change: `feat/<short-name>`, `fix/<short-name>`, `docs/<short-name>`, `test/<short-name>`, `chore/<short-name>`, `refactor/<short-name>`, `ci/<short-name>`, `perf/<short-name>`, or `build/<short-name>`. Spec feature work may also use `NNN-short-name`.
+- `main` is protected. Changes reach `main` only through a pull request with CI green. Do not push `main`.
 - Conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`); small, reviewable commits; never commit `.env` or secrets.
 - Tag releases `vMAJOR.MINOR.PATCH`; deploy by tag, roll back by redeploying the previous tag.
 

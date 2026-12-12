@@ -69,6 +69,7 @@ def _tri_body() -> str:
     )
     return json.dumps({"d": inner})
 
+
 INDEX_CSV = """\
 Date,Close,TotalReturnsIndex
 10 Nov 2026,24500.50,35793.78

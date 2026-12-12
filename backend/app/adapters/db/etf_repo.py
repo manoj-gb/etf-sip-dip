@@ -182,8 +182,10 @@ class PgEtfRepo:
                 )
             ).scalar_one_or_none()
             aum = row.aum_inr if row.aum_inr is not None else (current.aum_inr if current else None)
-            expense = row.expense_ratio_pct if row.expense_ratio_pct is not None else (
-                current.expense_ratio_pct if current else None
+            expense = (
+                row.expense_ratio_pct
+                if row.expense_ratio_pct is not None
+                else (current.expense_ratio_pct if current else None)
             )
             stmt = pg_insert(EtfFundamentalRow).values(
                 etf_id=etf_id,
@@ -311,9 +313,7 @@ class PgEtfRepo:
 
     async def ingest_runs(self) -> list[IngestRun]:
         async with self._sf() as session:
-            rows = (
-                await session.execute(select(IngestRunRow).order_by(IngestRunRow.id.desc()))
-            ).scalars().all()
+            rows = (await session.execute(select(IngestRunRow).order_by(IngestRunRow.id.desc()))).scalars().all()
             return [_run(row) for row in rows]
 
     async def screens(self) -> list[SavedScreen]:
@@ -381,8 +381,10 @@ class PgEtfRepo:
     async def _ensure_presets(self) -> None:
         async with self._sf() as session:
             existing = (
-                await session.execute(select(SavedScreenRow).where(SavedScreenRow.is_preset.is_(True)))
-            ).scalars().all()
+                (await session.execute(select(SavedScreenRow).where(SavedScreenRow.is_preset.is_(True))))
+                .scalars()
+                .all()
+            )
             if existing:
                 return
             now = datetime.now(UTC)

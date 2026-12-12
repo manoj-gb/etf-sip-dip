@@ -17,11 +17,15 @@ class PlanError(Exception):
 
 def _allocation(raw: dict, cfg) -> Allocation:
     target = Decimal(str(raw["target_weight"]))
-    minimum = Decimal(str(raw["min_weight"])) if "min_weight" in raw else min(
-        Decimal(str(cfg.basket.default_min_weight)), target
+    minimum = (
+        Decimal(str(raw["min_weight"]))
+        if "min_weight" in raw
+        else min(Decimal(str(cfg.basket.default_min_weight)), target)
     )
-    maximum = Decimal(str(raw["max_weight"])) if "max_weight" in raw else max(
-        Decimal(str(cfg.basket.default_max_weight)), target
+    maximum = (
+        Decimal(str(raw["max_weight"]))
+        if "max_weight" in raw
+        else max(Decimal(str(cfg.basket.default_max_weight)), target)
     )
     return Allocation(str(raw["symbol"]), target, minimum, maximum)
 

@@ -14,9 +14,7 @@ from app.core.clock import FakeClock
 def _service(tmp_path, clock=None) -> tuple[ConfigService, MemoryConfigRepo, FakeClock]:
     clock = clock or FakeClock(datetime(2026, 11, 10, 4, 0, tzinfo=UTC))
     repo = MemoryConfigRepo()
-    (tmp_path / "config.yaml").write_text(
-        "schedule:\n  decision_window_start: '15:02'\n", encoding="utf-8"
-    )
+    (tmp_path / "config.yaml").write_text("schedule:\n  decision_window_start: '15:02'\n", encoding="utf-8")
     service = ConfigService(str(tmp_path), repo, clock, TTLCache(10, clock))
     return service, repo, clock
 
@@ -62,9 +60,7 @@ async def test_dry_run_does_not_persist(tmp_path) -> None:
 
 async def test_rollback_creates_a_new_version_equal_to_the_old_one(tmp_path) -> None:
     service, repo, _clock = _service(tmp_path)
-    first = await service.save(
-        {"schedule": {"decision_window_start": "15:05"}}, actor="owner", reason="a"
-    )
+    first = await service.save({"schedule": {"decision_window_start": "15:05"}}, actor="owner", reason="a")
     await service.save({"schedule": {"decision_window_start": "15:06"}}, actor="owner", reason="b")
     rolled = await service.rollback(first.id, actor="owner")
     assert rolled.id == 3

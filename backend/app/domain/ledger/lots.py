@@ -35,9 +35,7 @@ def sell_fifo(lots: list[Lot], etf: str, qty: int) -> tuple[list[Lot], list[Lot]
             continue
         take = min(lot.remaining_qty, left)
         left -= take
-        consumed.append(
-            Lot(lot.id, lot.etf, take, take, lot.cost_price_paise, lot.acquired)
-        )
+        consumed.append(Lot(lot.id, lot.etf, take, take, lot.cost_price_paise, lot.acquired))
         remain = lot.remaining_qty - take
         if remain > 0:
             kept.append(Lot(lot.id, lot.etf, lot.open_qty, remain, lot.cost_price_paise, lot.acquired))
