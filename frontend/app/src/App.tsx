@@ -1,10 +1,10 @@
-import { ThemeProvider } from "./design-system/ThemeProvider";
-import { TokenPreview } from "./design-system/TokenPreview";
+import { AppProviders } from "./app/providers";
+import { AppRoutes } from "./app/routes";
 
 export function App() {
   return (
-    <ThemeProvider>
-      <TokenPreview />
-    </ThemeProvider>
+    <AppProviders>
+      <AppRoutes />
+    </AppProviders>
   );
 }

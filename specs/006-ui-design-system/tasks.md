@@ -6,8 +6,8 @@
 - [x] T003 [P] `lib/format.ts` (INR grouping, lakh/crore, IST) with unit tests
 
 ## Phase 2: Foundational
-- [ ] T004 API client generation from OpenAPI specs; TanStack Query provider
-- [ ] T005 App shell: rail, top bar (mode badge, market status, kill switch, clock), routing, command palette
+- [x] T004 API client generation from OpenAPI specs; TanStack Query provider
+- [x] T005 App shell: rail, top bar (mode badge, market status, kill switch, clock), routing, command palette
 
 ## Phase 3: US1 Components (P1)
 - [ ] T006 [P] [US1] Primitives (Button, Input, NumberInput, Select, Tabs, Badge, Modal, Toast, Skeleton, EmptyState, ErrorState) with stories

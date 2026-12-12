@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { installMockApi } from "./fixtures/mockApi";
 
 test.describe("Theme, density, and formatting", () => {
   test("defaults to dark theme even when OS prefers light, and renders INR/IST formatting", async ({
@@ -10,6 +11,7 @@ test.describe("Theme, density, and formatting", () => {
     });
     page.on("pageerror", (err) => errors.push(err.message));
 
+    await installMockApi(page);
     await page.goto("/app/");
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -26,7 +28,7 @@ test.describe("Theme, density, and formatting", () => {
     await expect(page.getByText("Rs 12,34,567.89").first()).toBeVisible();
     await expect(page.getByText("▲ +14.82%")).toBeVisible();
     await expect(page.getByText("▼ -0.30%").first()).toBeVisible();
-    await expect(page.getByText(/IST/)).toBeVisible();
+    await expect(page.locator("main").getByText(/IST/)).toBeVisible();
 
     // No horizontal page overflow at any viewport (including 390px mobile)
     const hasHorizontalOverflow = await page.evaluate(
@@ -39,6 +41,7 @@ test.describe("Theme, density, and formatting", () => {
   test("toggles to light theme and persists across reload with zero dark flash", async ({
     page,
   }) => {
+    await installMockApi(page);
     await page.goto("/app/");
 
     await page.getByRole("button", { name: "Light" }).click();
@@ -69,6 +72,7 @@ test.describe("Theme, density, and formatting", () => {
   });
 
   test("system mode reacts live to OS color scheme changes", async ({ page }) => {
+    await installMockApi(page);
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/app/");
 
@@ -80,6 +84,7 @@ test.describe("Theme, density, and formatting", () => {
   });
 
   test("density toggle changes rendered table row height and persists", async ({ page }) => {
+    await installMockApi(page);
     await page.goto("/app/");
 
     const firstRow = page.locator("tbody tr").first();

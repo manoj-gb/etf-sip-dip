@@ -1,0 +1,187 @@
+import { Menu, OctagonAlert, Search, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { ShellStatus } from "../../api/useShellStatus";
+import type { UseActionReturn } from "../../api/useAction";
+import { useTheme } from "../../design-system/ThemeProvider";
+import type { ThemePreference } from "../../design-system/tokens";
+import { formatIstTime, type MarketStatus } from "../../lib/format";
+
+interface TopBarProps {
+  status: ShellStatus;
+  killSwitchAction: UseActionReturn<{ enabled: boolean }, { enabled: boolean }>;
+  onOpenPalette: () => void;
+  onOpenMobileMenu: () => void;
+}
+
+const MARKET_CHIP: Record<MarketStatus, { label: string; toneClass: string }> = {
+  open: { label: "Open", toneClass: "text-up border-up/40" },
+  decision_window: { label: "Pre-close window", toneClass: "text-warn border-warn/50" },
+  post_cutoff: { label: "Post-cutoff", toneClass: "text-info border-info/40" },
+  closed: { label: "Closed", toneClass: "text-text-muted border-border" },
+};
+
+const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
+  { value: "dark", label: "Dark" },
+  { value: "light", label: "Light" },
+  { value: "system", label: "System" },
+];
+
+export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMenu }: TopBarProps) {
+  const { preference, setPreference } = useTheme();
+  const [clock, setClock] = useState(() => formatIstTime(new Date()));
+  const [confirmRelease, setConfirmRelease] = useState(false);
+
+  useEffect(() => {
+    const id = setInterval(() => setClock(formatIstTime(new Date())), 15_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const isLive = status.mode === "live";
+  const marketChip = MARKET_CHIP[status.marketStatus];
+
+  const handleKillSwitchClick = () => {
+    if (killSwitchAction.isPending) return;
+    if (status.killSwitch) {
+      setConfirmRelease(true);
+    } else {
+      void killSwitchAction.execute({ enabled: true });
+    }
+  };
+
+  const handleConfirmRelease = () => {
+    setConfirmRelease(false);
+    void killSwitchAction.execute({ enabled: false });
+  };
+
+  return (
+    <header
+      className={`sticky top-0 z-20 flex min-h-topbar flex-wrap items-center justify-between gap-2 bg-panel px-3 py-1.5 sm:px-4 ${
+        isLive ? "border-b-2 border-warn" : "border-b border-border"
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenMobileMenu}
+          aria-label="Open navigation menu"
+          className="rounded-control border border-border p-1.5 text-text-primary hover:bg-raised sm:hidden"
+        >
+          <Menu className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenPalette}
+          aria-label="Open command palette"
+          className="inline-flex items-center gap-2 rounded-control border border-border bg-raised px-2.5 py-1 text-table text-text-muted hover:border-border-strong hover:text-text-primary"
+        >
+          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="hidden md:inline">Search pages, ETFs, commands...</span>
+          <span className="md:hidden">Search</span>
+          <kbd className="hidden rounded-control border border-border bg-panel px-1.5 py-0.5 font-mono text-[10px] text-text-muted sm:inline">
+            Ctrl+K
+          </kbd>
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span
+          className={`inline-flex items-center rounded-control border bg-raised px-2 py-0.5 text-label font-medium ${marketChip.toneClass}`}
+        >
+          {marketChip.label}
+        </span>
+
+        <span
+          className="tabular-nums-mono hidden text-label text-text-muted sm:inline"
+          aria-label="Current India Standard Time"
+        >
+          {clock}
+        </span>
+
+        <span
+          data-testid="mode-badge"
+          className={`inline-flex items-center rounded-control border px-2 py-0.5 text-label font-semibold uppercase tracking-wide ${
+            isLive ? "border-warn bg-raised text-warn" : "border-info/50 bg-raised text-info"
+          }`}
+        >
+          {isLive ? "LIVE" : "PAPER"}
+        </span>
+
+        {status.killSwitch ? (
+          confirmRelease ? (
+            <div
+              role="group"
+              aria-label="Confirm kill switch release"
+              className="inline-flex items-center gap-1.5 rounded-control border border-down bg-raised px-2 py-0.5"
+            >
+              <span className="text-label font-medium text-text-heading">Release kill switch?</span>
+              <button
+                type="button"
+                onClick={handleConfirmRelease}
+                aria-busy={killSwitchAction.isPending || undefined}
+                className="rounded-control bg-down px-2 py-0.5 text-label font-semibold text-accent-fg"
+              >
+                Confirm
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmRelease(false)}
+                className="rounded-control border border-border bg-panel px-2 py-0.5 text-label text-text-primary hover:bg-raised"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleKillSwitchClick}
+              aria-busy={killSwitchAction.isPending || undefined}
+              className="inline-flex items-center gap-1.5 rounded-control border border-down bg-down px-2.5 py-0.5 text-label font-semibold text-accent-fg hover:opacity-90"
+            >
+              <OctagonAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{killSwitchAction.isPending ? "Updating..." : "KILL SWITCH ON"}</span>
+            </button>
+          )
+        ) : (
+          <button
+            type="button"
+            onClick={handleKillSwitchClick}
+            aria-label={killSwitchAction.isPending ? "Halting engine" : "Kill switch: Off"}
+            aria-busy={killSwitchAction.isPending || undefined}
+            aria-disabled={killSwitchAction.isPending || undefined}
+            title="Immediately halt new engine decisions and order actions"
+            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-raised px-2 py-0.5 text-label font-medium text-text-primary hover:border-down hover:text-down"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-up" aria-hidden="true" />
+            <span className="hidden lg:inline">
+              {killSwitchAction.isPending ? "Halting..." : "Kill switch: Off"}
+            </span>
+          </button>
+        )}
+
+        <div
+          role="group"
+          aria-label="Theme"
+          className="inline-flex rounded-control border border-border bg-raised p-0.5"
+        >
+          {THEME_OPTIONS.map((opt) => {
+            const active = preference === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setPreference(opt.value)}
+                className={`rounded-control px-2 py-0.5 text-label font-medium transition-colors ${
+                  active ? "bg-accent text-accent-fg" : "text-text-primary hover:bg-panel"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </header>
+  );
+}
