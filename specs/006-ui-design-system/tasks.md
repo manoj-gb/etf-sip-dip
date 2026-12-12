@@ -15,14 +15,14 @@
 - [x] T008 [P] [US1] Charts (PriceChart, Sparkline, EquityCurve, Heatmap calendar, ConfusionMatrix, CalibrationCurve, Gauge)
 
 ## Phase 4: US2 Navigation (P1)
-- [ ] T009 [US2] Route skeletons for all pages with locked Strategy Lab state
+- [x] T009 [US2] Route skeletons for all pages with locked Strategy Lab state
 
 ## Phase 5: US3 Accessibility (P2)
 - [ ] T010 [P] [US3] axe tests in Storybook/Playwright; "View as table" for charts
-- [ ] T011 [US3] Keyboard navigation for tables and filters
+- [x] T011 [US3] Keyboard navigation for tables and filters
 
 ## Phase 6: US4 Safety (P2)
-- [ ] T012 [US4] ConfirmDialog + typed-confirmation component; live/kill-switch persistent badges
+- [x] T012 [US4] ConfirmDialog + typed-confirmation component; live/kill-switch persistent badges; 401 SignInDialog
 
 ## Phase 7: Polish
 - [ ] T013 Schema-driven `ConfigField` renderer (depends on 001 T010/T011 schema endpoint)

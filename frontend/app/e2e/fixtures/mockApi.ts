@@ -31,6 +31,8 @@ export interface MockApiController {
     marketStatus: "closed" | "open" | "decision_window" | "post_cutoff";
     staleData: boolean;
     failShellStatus: boolean;
+    requireAuth: boolean;
+    validPassword: string;
     orders: MockOrder[];
     ordersGate: DeferredGate | null;
     failOrdersGet: boolean;
@@ -41,6 +43,7 @@ export interface MockApiController {
     orderPosts: number;
     ordersGets: number;
     killSwitchPuts: number;
+    loginPosts: number;
     idempotencyKeys: string[];
   };
 }
@@ -56,6 +59,8 @@ export async function installMockApi(
       marketStatus: "open",
       staleData: false,
       failShellStatus: false,
+      requireAuth: false,
+      validPassword: "test-password",
       orders: [
         {
           id: "ORD-1001",
@@ -75,11 +80,39 @@ export async function installMockApi(
       orderPosts: 0,
       ordersGets: 0,
       killSwitchPuts: 0,
+      loginPosts: 0,
       idempotencyKeys: [],
     },
   };
 
+  await page.route("**/api/v1/auth/login", async (route) => {
+    controller.counters.loginPosts += 1;
+    const body = route.request().postDataJSON() as { password?: string };
+    if (body.password !== controller.state.validPassword) {
+      await route.fulfill({
+        status: 401,
+        headers: { "content-type": "application/json", "x-correlation-id": "corr-login-401" },
+        body: JSON.stringify({ detail: "invalid_credentials" }),
+      });
+      return;
+    }
+    controller.state.requireAuth = false;
+    await route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/json", "x-correlation-id": "corr-login-ok" },
+      body: JSON.stringify({ role: "owner" }),
+    });
+  });
+
   await page.route("**/api/v1/shell/status", async (route) => {
+    if (controller.state.requireAuth) {
+      await route.fulfill({
+        status: 401,
+        headers: { "content-type": "application/json", "x-correlation-id": "corr-shell-401" },
+        body: JSON.stringify({ detail: "login required" }),
+      });
+      return;
+    }
     if (controller.state.failShellStatus) {
       await route.fulfill({
         status: 503,

@@ -2,6 +2,7 @@ import { Menu, OctagonAlert, Search, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ShellStatus } from "../../api/useShellStatus";
 import type { UseActionReturn } from "../../api/useAction";
+import { ConfirmDialog } from "../../design-system/primitives/ConfirmDialog";
 import { useTheme } from "../../design-system/ThemeProvider";
 import type { ThemePreference } from "../../design-system/tokens";
 import { formatIstTime, type MarketStatus } from "../../lib/format";
@@ -49,8 +50,11 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
   };
 
   const handleConfirmRelease = () => {
-    setConfirmRelease(false);
-    void killSwitchAction.execute({ enabled: false });
+    void killSwitchAction.execute({ enabled: false }).then((res) => {
+      if (res !== undefined) {
+        setConfirmRelease(false);
+      }
+    });
   };
 
   return (
@@ -108,40 +112,15 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
         </span>
 
         {status.killSwitch ? (
-          confirmRelease ? (
-            <div
-              role="group"
-              aria-label="Confirm kill switch release"
-              className="inline-flex items-center gap-1.5 rounded-control border border-down bg-raised px-2 py-0.5"
-            >
-              <span className="text-label font-medium text-text-heading">Release kill switch?</span>
-              <button
-                type="button"
-                onClick={handleConfirmRelease}
-                aria-busy={killSwitchAction.isPending || undefined}
-                className="rounded-control bg-down px-2 py-0.5 text-label font-semibold text-accent-fg"
-              >
-                Confirm
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmRelease(false)}
-                className="rounded-control border border-border bg-panel px-2 py-0.5 text-label text-text-primary hover:bg-raised"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleKillSwitchClick}
-              aria-busy={killSwitchAction.isPending || undefined}
-              className="inline-flex items-center gap-1.5 rounded-control border border-down bg-down px-2.5 py-0.5 text-label font-semibold text-accent-fg hover:opacity-90"
-            >
-              <OctagonAlert className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{killSwitchAction.isPending ? "Updating..." : "KILL SWITCH ON"}</span>
-            </button>
-          )
+          <button
+            type="button"
+            onClick={handleKillSwitchClick}
+            aria-busy={killSwitchAction.isPending || undefined}
+            className="inline-flex items-center gap-1.5 rounded-control border border-down bg-down px-2.5 py-0.5 text-label font-semibold text-accent-fg hover:opacity-90"
+          >
+            <OctagonAlert className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{killSwitchAction.isPending ? "Updating..." : "KILL SWITCH ON"}</span>
+          </button>
         ) : (
           <button
             type="button"
@@ -182,6 +161,28 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
           })}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmRelease}
+        onOpenChange={setConfirmRelease}
+        title="Release kill switch?"
+        description="Releasing the kill switch allows scheduled decisions and order submission to resume."
+        confirmLabel="Confirm"
+        pendingLabel="Releasing..."
+        cancelLabel="Cancel"
+        tone="danger"
+        isPending={killSwitchAction.isPending}
+        isSlow={killSwitchAction.isSlow}
+        error={killSwitchAction.error}
+        onConfirm={handleConfirmRelease}
+        onRetry={() => void killSwitchAction.retry()}
+      >
+        <p>
+          Current execution mode is{" "}
+          <strong className="text-text-heading">{isLive ? "LIVE" : "PAPER"}</strong>. Confirm only
+          after verifying market feed health and open positions.
+        </p>
+      </ConfirmDialog>
     </header>
   );
 }

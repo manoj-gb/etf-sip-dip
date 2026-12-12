@@ -4,6 +4,7 @@ import { StaleBanner } from "../../design-system/primitives/StaleBanner";
 import { UI_PREFS_STORAGE_KEY } from "../../design-system/ThemeProvider";
 import { CommandPalette } from "./CommandPalette";
 import { NavRail } from "./NavRail";
+import { SignInDialog } from "./SignInDialog";
 import { TopBar } from "./TopBar";
 
 interface ShellContextValue {
@@ -107,6 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+        <SignInDialog open={shell.authRequired} />
       </div>
     </ShellContext.Provider>
   );

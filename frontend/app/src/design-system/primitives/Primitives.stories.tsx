@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   Badge,
   Button,
+  ConfirmDialog,
   Drawer,
   EmptyState,
   ErrorState,
@@ -247,4 +248,40 @@ export const States: Story = {
       </div>
     </div>
   ),
+};
+
+function ConfirmDialogsDemo() {
+  const [liveOpen, setLiveOpen] = useState(false);
+  const [rollbackOpen, setRollbackOpen] = useState(false);
+  return (
+    <div className="flex flex-wrap gap-3">
+      <Button variant="danger" onClick={() => setLiveOpen(true)}>
+        Enable live mode (typed confirm)
+      </Button>
+      <Button variant="secondary" onClick={() => setRollbackOpen(true)}>
+        Rollback config (standard confirm)
+      </Button>
+      <ConfirmDialog
+        open={liveOpen}
+        onOpenChange={setLiveOpen}
+        title="Enable live trading mode?"
+        description="Real orders will be submitted via DhanBroker."
+        requiredPhrase="ENABLE LIVE"
+        confirmLabel="Confirm live mode"
+        onConfirm={() => setLiveOpen(false)}
+      />
+      <ConfirmDialog
+        open={rollbackOpen}
+        onOpenChange={setRollbackOpen}
+        title="Rollback config to v13?"
+        description="Creates version v15 with an immutable audit event."
+        confirmLabel="Rollback"
+        onConfirm={() => setRollbackOpen(false)}
+      />
+    </div>
+  );
+}
+
+export const ConfirmDialogs: Story = {
+  render: () => <ConfirmDialogsDemo />,
 };

@@ -1,4 +1,5 @@
 import { RotateCcw, Search } from "lucide-react";
+import { useRef, type KeyboardEvent } from "react";
 
 export interface FilterChip {
   id: string;
@@ -15,6 +16,11 @@ export interface FilterBarProps {
   onReset?: () => void;
 }
 
+/**
+ * Keyboard-accessible filter bar (US3 / T011):
+ * - Escape inside search clears the current query.
+ * - ArrowLeft / ArrowRight / Home / End move focus across filter chips.
+ */
 export function FilterBar({
   search,
   onSearchChange,
@@ -24,6 +30,25 @@ export function FilterBar({
   onReset,
 }: FilterBarProps) {
   const activeCount = chips.filter((c) => c.active).length + (search.trim() ? 1 : 0);
+  const chipRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleChipKeyDown = (index: number, event: KeyboardEvent<HTMLButtonElement>) => {
+    if (chips.length === 0) return;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % chips.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + chips.length) % chips.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = chips.length - 1;
+    }
+    if (nextIndex !== null) {
+      event.preventDefault();
+      chipRefs.current[nextIndex]?.focus();
+    }
+  };
 
   return (
     <div
@@ -40,6 +65,12 @@ export function FilterBar({
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && search) {
+              e.preventDefault();
+              onSearchChange("");
+            }
+          }}
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
           className="h-8 w-full rounded-control border border-border bg-raised pl-8 pr-2.5 text-table text-text-heading placeholder:text-text-muted focus:border-accent focus:outline-none"
@@ -47,12 +78,16 @@ export function FilterBar({
       </div>
 
       <div role="group" aria-label="Filter chips" className="flex flex-wrap items-center gap-1.5">
-        {chips.map((chip) => (
+        {chips.map((chip, idx) => (
           <button
             key={chip.id}
+            ref={(el) => {
+              chipRefs.current[idx] = el;
+            }}
             type="button"
             aria-pressed={chip.active}
             onClick={() => onToggleChip(chip.id)}
+            onKeyDown={(e) => handleChipKeyDown(idx, e)}
             className={`rounded-control border px-2.5 py-1 text-label font-medium transition-colors ${
               chip.active
                 ? "border-accent bg-accent text-accent-fg"

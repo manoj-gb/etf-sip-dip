@@ -143,4 +143,74 @@ describe("Data display components", () => {
     expect(screen.getByText("+ 40000")).toBeInTheDocument();
     expect(screen.getByText('{"mode":"paper"}')).toBeInTheDocument();
   });
+
+  it("DataTable supports keyboard navigation (ArrowDown/ArrowUp/Home/End/Enter) and Escape closes column picker", async () => {
+    const user = userEvent.setup();
+    const onRowSelect = vi.fn();
+    render(
+      <ThemeProvider>
+        <DataTable data={ROWS} columns={COLUMNS} onRowSelect={onRowSelect} />
+      </ThemeProvider>,
+    );
+
+    const dataRows = screen.getAllByRole("row").slice(1);
+    dataRows[0].focus();
+    expect(dataRows[0]).toHaveFocus();
+
+    await user.keyboard("{ArrowDown}");
+    expect(dataRows[1]).toHaveFocus();
+
+    await user.keyboard("{End}");
+    expect(dataRows[2]).toHaveFocus();
+
+    await user.keyboard("{Home}");
+    expect(dataRows[0]).toHaveFocus();
+
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onRowSelect).toHaveBeenCalledWith(ROWS[1]);
+
+    // Escape closes column picker and returns focus to Columns button
+    const colsBtn = screen.getByRole("button", { name: /Columns/i });
+    await user.click(colsBtn);
+    const checkbox = screen.getByRole("checkbox", { name: "Category" });
+    checkbox.focus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: "Toggle columns" })).not.toBeInTheDocument();
+    expect(colsBtn).toHaveFocus();
+  });
+
+  it("FilterBar clears search on Escape and moves chip focus with ArrowLeft/ArrowRight", async () => {
+    const user = userEvent.setup();
+    const onSearchChange = vi.fn();
+    render(
+      <ThemeProvider>
+        <FilterBar
+          search="NIFTY"
+          onSearchChange={onSearchChange}
+          chips={[
+            { id: "large", label: "Largecap", active: true },
+            { id: "mid", label: "Midcap", active: false },
+            { id: "small", label: "Smallcap", active: false },
+          ]}
+          onToggleChip={vi.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    const searchInput = screen.getByRole("searchbox");
+    searchInput.focus();
+    await user.keyboard("{Escape}");
+    expect(onSearchChange).toHaveBeenCalledWith("");
+
+    const largeChip = screen.getByRole("button", { name: "Largecap" });
+    const midChip = screen.getByRole("button", { name: "Midcap" });
+    const smallChip = screen.getByRole("button", { name: "Smallcap" });
+    largeChip.focus();
+    await user.keyboard("{ArrowRight}");
+    expect(midChip).toHaveFocus();
+    await user.keyboard("{End}");
+    expect(smallChip).toHaveFocus();
+    await user.keyboard("{ArrowLeft}");
+    expect(midChip).toHaveFocus();
+  });
 });

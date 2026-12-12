@@ -1,5 +1,6 @@
 export { ActionButton, type ActionButtonProps, type ActionButtonVariant } from "./ActionButton";
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge";
+export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export {
   Button,
   IconButton,

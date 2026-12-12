@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download, Loader2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { EmptyState, ErrorState, Skeleton } from "../primitives/States";
 import { useTheme } from "../ThemeProvider";
 
@@ -23,6 +23,7 @@ export interface DataTableProps<TData> {
   error?: string | null;
   correlationId?: string | null;
   onRetry?: () => void;
+  onRowSelect?: (row: TData) => void;
   emptyTitle?: string;
   emptyDescription?: string;
   exportFilename?: string;
@@ -72,6 +73,7 @@ export function DataTable<TData>({
   error = null,
   correlationId,
   onRetry,
+  onRowSelect,
   emptyTitle = "No rows to display",
   emptyDescription = "Adjust filters or check back once data refreshes.",
   exportFilename,
@@ -80,7 +82,10 @@ export function DataTable<TData>({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [activeRowIndex, setActiveRowIndex] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const columnsBtnRef = useRef<HTMLButtonElement>(null);
+  const rowRefs = useRef<Map<number, HTMLTableRowElement>>(new Map());
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -134,9 +139,49 @@ export function DataTable<TData>({
   const paddingBottom = useVirtual
     ? Math.max(0, rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end)
     : 0;
-  const renderedRows = useVirtual
-    ? virtualItems.map((vItem) => rows[vItem.index])
-    : rows.slice(0, 50);
+  const renderedItems = useVirtual
+    ? virtualItems.map((vItem) => ({ row: rows[vItem.index], index: vItem.index }))
+    : rows.slice(0, 50).map((row, index) => ({ row, index }));
+
+  const clampedActive = rows.length > 0 ? Math.min(activeRowIndex, rows.length - 1) : 0;
+
+  const focusRowAt = (nextIndex: number) => {
+    if (rows.length === 0) return;
+    const bounded = Math.max(0, Math.min(nextIndex, rows.length - 1));
+    setActiveRowIndex(bounded);
+    if (useVirtual) {
+      rowVirtualizer.scrollToIndex(bounded, { align: "auto" });
+    }
+    const focusTarget = () => rowRefs.current.get(bounded)?.focus();
+    if (rowRefs.current.has(bounded)) {
+      focusTarget();
+    } else if (typeof requestAnimationFrame !== "undefined") {
+      requestAnimationFrame(focusTarget);
+    }
+  };
+
+  const handleRowKeyDown = (
+    index: number,
+    rowData: TData,
+    event: KeyboardEvent<HTMLTableRowElement>,
+  ) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusRowAt(index + 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusRowAt(index - 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      focusRowAt(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      focusRowAt(rows.length - 1);
+    } else if ((event.key === "Enter" || event.key === " ") && onRowSelect) {
+      event.preventDefault();
+      onRowSelect(rowData);
+    }
+  };
 
   return (
     <div className="overflow-hidden rounded-panel border border-border bg-panel">
@@ -159,6 +204,7 @@ export function DataTable<TData>({
 
         <div className="relative flex items-center gap-2">
           <button
+            ref={columnsBtnRef}
             type="button"
             aria-expanded={pickerOpen}
             onClick={() => setPickerOpen((prev) => !prev)}
@@ -183,6 +229,13 @@ export function DataTable<TData>({
             <div
               role="group"
               aria-label="Toggle columns"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  setPickerOpen(false);
+                  columnsBtnRef.current?.focus();
+                }
+              }}
               className="absolute right-0 top-9 z-30 min-w-[180px] rounded-panel border border-border-strong bg-panel p-2 shadow-xl"
             >
               {table.getAllLeafColumns().map((col) => {
@@ -264,8 +317,28 @@ export function DataTable<TData>({
                   <td style={{ height: paddingTop }} colSpan={columns.length} />
                 </tr>
               )}
-              {renderedRows.map((row) => (
-                <tr key={row.id} className="group table-row-density hover:bg-raised">
+              {renderedItems.map(({ row, index }) => (
+                <tr
+                  key={row.id}
+                  ref={(el) => {
+                    if (el) {
+                      rowRefs.current.set(index, el);
+                    } else {
+                      rowRefs.current.delete(index);
+                    }
+                  }}
+                  tabIndex={index === clampedActive ? 0 : -1}
+                  data-row-index={index}
+                  onFocus={() => setActiveRowIndex(index)}
+                  onClick={() => {
+                    setActiveRowIndex(index);
+                    onRowSelect?.(row.original);
+                  }}
+                  onKeyDown={(e) => handleRowKeyDown(index, row.original, e)}
+                  className={`group table-row-density hover:bg-raised focus-visible:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+                    onRowSelect ? "cursor-pointer" : ""
+                  }`}
+                >
                   {row.getVisibleCells().map((cell, idx) => (
                     <td
                       key={cell.id}

@@ -76,7 +76,10 @@ export function ActionButton({
         } ${className}`}
       >
         {/* Width-locking layer keeps button width identical across idle and pending states */}
-        <span className={`col-start-1 row-start-1 ${isPending ? "invisible" : "visible"}`}>
+        <span
+          aria-hidden={isPending}
+          className={`col-start-1 row-start-1 ${isPending ? "invisible" : "visible"}`}
+        >
           {label}
         </span>
         <span

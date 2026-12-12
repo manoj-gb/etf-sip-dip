@@ -87,22 +87,25 @@ export function useShellStatus() {
       }),
   });
 
+  const authRequired = query.error instanceof ApiError && query.error.status === 401;
+
   const status: ShellStatus = query.data ?? {
     mode: "paper",
     killSwitch: false,
     marketStatus: getMarketStatus(new Date()),
     nowIst: new Date().toISOString(),
-    staleData: query.isError,
+    staleData: query.isError && !authRequired,
     schedule: DEFAULT_MARKET_SCHEDULE,
     source: "offline-default",
   };
 
   return {
     status,
+    authRequired,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
-    isStale: status.staleData || query.isError,
+    isStale: !authRequired && (status.staleData || query.isError),
     lastUpdatedAt: query.dataUpdatedAt > 0 ? new Date(query.dataUpdatedAt) : null,
     refetch: query.refetch,
     toggleKillSwitch,
