@@ -153,9 +153,11 @@ def simulate(
                 charges_paid += fee
                 holdings[order.symbol] = holdings.get(order.symbol, 0) + order.qty
                 cost[order.symbol] = cost.get(order.symbol, 0) + amount
-                carry_map[key] = carry_map.get(key, 0) + order.spend_paise - amount - fee
+                refund = order.spend_paise - amount - fee
                 filled_notional += amount
                 trades.append(Trade(today, order.symbol, order.qty, filled, amount, fee, result.verdict))
+                if refund > 0:
+                    carry_map[key] = carry_map.get(key, 0) + refund
         carry = freeze(carry_map)
         accrued = result.accrued_paise
         deployed += filled_notional
