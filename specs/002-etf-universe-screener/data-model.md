@@ -1,4 +1,6 @@
-# Data Model: ETF Universe and Screener
+﻿# Data Model: ETF Universe and Screener
+
+Schema: `etf` for every table below (ADR-007). `metric_registry` is code-seeded, not a table. The `etf_metrics_latest` materialized view is also in `etf`.
 
 ## etfs
 id PK; symbol (unique); isin; name; amc; category text (NSE `ETF Underlying`, stored as published); underlying_index_id FK; listing_date; status enum(active, suspended, delisted); category_override bool; created_at.

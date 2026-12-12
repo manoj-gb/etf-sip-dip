@@ -1,4 +1,6 @@
-# Data Model: Foundation
+﻿# Data Model: Foundation
+
+Schemas: `app` for every table below except `broker_cost_schedules`, which lives in `sip` (ADR-007; moved by migration 0004).
 
 All timestamps `timestamptz` UTC. Money in integer paise (`bigint`) unless noted.
 

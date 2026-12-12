@@ -13,8 +13,15 @@ if url:
     config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
 
 
+VERSION_SCHEMA = "public"  # alembic_version stays here, whatever the search_path is
+
+
 def run_migrations_offline() -> None:
-    context.configure(url=config.get_main_option("sqlalchemy.url"), literal_binds=True)
+    context.configure(
+        url=config.get_main_option("sqlalchemy.url"),
+        literal_binds=True,
+        version_table_schema=VERSION_SCHEMA,
+    )
     with context.begin_transaction():
         context.run_migrations()
 
@@ -23,7 +30,7 @@ def run_migrations_online() -> None:
     section = config.get_section(config.config_ini_section) or {}
     connectable = engine_from_config(section, prefix="sqlalchemy.", poolclass=pool.NullPool)
     with connectable.connect() as connection:
-        context.configure(connection=connection)
+        context.configure(connection=connection, version_table_schema=VERSION_SCHEMA)
         with context.begin_transaction():
             context.run_migrations()
 

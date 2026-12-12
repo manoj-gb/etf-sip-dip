@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from app.application.config_alerts import format_config_change_message
 from app.application.run_job import DatabaseUnavailable, run_job
 from app.application.schedule import next_daily_run, next_retrain, scheduled_time, trigger_specs
+from app.config.models import ApiLimit
 from app.config.validators import ConfigRejected, checklist_green, checklist_view
 from app.core.logging import bind_correlation, clear_correlation
 from app.domain.records import ConfigVersion
@@ -288,15 +289,21 @@ async def run_named_job(name: str, request: Request, _user: dict = Depends(requi
     cfg = await container.config.effective()
     if cfg.risk.mode == "live" and not checklist_green(cfg):
         raise HTTPException(status_code=403, detail="live checklist is not green")
+    aliases = {"sip_decide": "decision_window", "sip_pre_check": "pre_check", "sip_reconcile": "reconcile"}
+    name = aliases.get(name, name)
     known = {str(spec["id"]) for spec in trigger_specs(cfg)}
     if name not in known:
         raise HTTPException(status_code=404, detail="unknown job")
     calendar = await container.calendar.snapshot()
 
     async def handler(_ctx: object) -> None:
-        from app.application.etf.jobs import run_scheduled
+        from app.application.calendar_jobs import run_scheduled as run_calendar
+        from app.application.etf.jobs import run_scheduled as run_etf
+        from app.application.sip.jobs import run_scheduled as run_sip
 
-        await run_scheduled(container, name)
+        await run_calendar(container, name)
+        await run_etf(container, name)
+        await run_sip(container, name)
 
     try:
         result = await run_job(
@@ -452,7 +459,7 @@ async def rate_limit_middleware(request: Request, call_next):
                 cfg = await container.config.effective()
                 limit = cfg.ratelimit.api.write_per_min
             except Exception:
-                limit = 60
+                limit = ApiLimit().write_per_min
             ip = request.client.host if request.client else "unknown"
             if not container.write_limiter.allow(ip, limit, 60):
                 return JSONResponse({"detail": "rate_limited"}, status_code=429)
@@ -480,9 +487,11 @@ async def touch_session(request: Request, call_next):
 
 def include_routes(app) -> None:
     from app.api.etf import router as etf_router
+    from app.api.sip import router as sip_router
 
     app.include_router(router, prefix="/api/v1")
     app.include_router(etf_router, prefix="/api/v1")
+    app.include_router(sip_router, prefix="/api/v1")
     app.middleware("http")(touch_session)
     app.middleware("http")(rate_limit_middleware)
     app.middleware("http")(correlation_middleware)

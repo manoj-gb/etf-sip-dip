@@ -1,4 +1,6 @@
-# Data Model: Pledge and Margin
+﻿# Data Model: Pledge and Margin
+
+Schema: `margin` for every table and view below (ADR-007). May reference `etf`, `sip`, `app`.
 
 ## haircuts
 etf_id; as_of; haircut_pct; eligible bool; source; PK(etf_id, as_of).

@@ -5,7 +5,10 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-IST = ZoneInfo("Asia/Kolkata")
+from app.config.models import MarketConfig
+
+# The zone comes from the market.timezone default in the config model, not from a second literal.
+IST = ZoneInfo(MarketConfig().timezone)
 
 
 class SystemClock:

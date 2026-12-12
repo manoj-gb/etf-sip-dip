@@ -16,9 +16,13 @@ async def _execute(container: object, name: str) -> str:
     calendar = await container.calendar.snapshot()
 
     async def handler(_ctx: object) -> None:
-        from app.application.etf.jobs import run_scheduled
+        from app.application.calendar_jobs import run_scheduled as run_calendar
+        from app.application.etf.jobs import run_scheduled as run_etf
+        from app.application.sip.jobs import run_scheduled as run_sip
 
-        await run_scheduled(container, name)
+        await run_calendar(container, name)
+        await run_etf(container, name)
+        await run_sip(container, name)
 
     return await run_job(
         name,
@@ -42,6 +46,7 @@ async def serve() -> None:
     else:
         lock = MemoryLeaderLock()
 
+    await container.calendar.snapshot()  # fetches NSE holidays now if the database has none for this year
     scheduler = AsyncIOScheduler()
 
     async def runner(name: str) -> None:

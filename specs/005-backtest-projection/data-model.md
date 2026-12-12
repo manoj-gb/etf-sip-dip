@@ -1,4 +1,6 @@
-# Data Model: Backtest and Projection
+﻿# Data Model: Backtest and Projection
+
+Schema: `backtest` for every table below (ADR-007). May reference `etf`, `sip`, `app`.
 
 ## backtest_runs
 id; created_at; name; status(queued, running, done, failed); config_snapshot jsonb (etfs, weights, dates, budget, dip_rules, cost_schedule_id, decision_price_proxy, fill_model, seed); data_window jsonb; progress numeric; error text null.

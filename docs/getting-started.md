@@ -29,7 +29,7 @@ Docker Compose reads the repo-root `.env` and injects it. A process started insi
 
 ## 2. Start everything with Docker
 
-This is the normal way. It starts the API, the worker, and the placeholder page. Postgres is Aiven via `DATABASE_URL` in `.env` (the local Postgres service in `docker-compose.yml` is commented out).
+This is the normal way. It starts the API, the worker, and the placeholder page. Postgres is Neon via `DATABASE_URL` in `.env` (the local Postgres service in `docker-compose.yml` is commented out).
 
 ```powershell
 docker compose up -d --build

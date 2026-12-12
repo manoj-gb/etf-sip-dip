@@ -41,7 +41,7 @@ flowchart LR
 | web | React, Vite, TS, Tailwind | All pages; reads/writes through API only |
 | api | FastAPI | REST, config service, queries, user-triggered actions |
 | worker | Python + APScheduler | Scheduled jobs (schedules read from config) |
-| db | PostgreSQL | System of record, audit log |
+| db | PostgreSQL (Neon) | System of record, audit log. One schema per feature area (ADR-007) |
 | (optional) cache | none in v1 | Not needed; add only with justification |
 
 API and worker share the same codebase (`backend/app`) and database; they never call each other over HTTP.
@@ -65,18 +65,21 @@ flowchart TB
 
 ## 5. Modules
 
-| Module | Spec | Owns |
-|---|---|---|
-| foundation | 001 | config, audit, scheduler, ports, calendar |
-| etf-universe | 002 | instruments, metrics, screens |
-| sip-engine | 003 | plans, decisions, orders, fills, lots, ledger |
-| ml-lab | 004 | features, models, predictions, outcomes, metrics |
-| backtest | 005 | simulations, projections |
-| pledge-margin | 007 | collateral tracking (future) |
-| strategy-lab | 008 | strategies, risk engine (future) |
-| ui | 006 | design system, pages |
+| Module | Spec | DB schema | Owns |
+|---|---|---|---|
+| foundation | 001 | `app` | config, audit, scheduler, ports, calendar |
+| etf-universe | 002 | `etf` | instruments, metrics, screens |
+| sip-engine | 003 | `sip` | plans, decisions, orders, fills, lots, ledger |
+| ml-lab | 004 | `ml` | features, models, predictions, outcomes, metrics |
+| backtest | 005 | `backtest` | simulations, projections |
+| pledge-margin | 007 | `margin` | collateral tracking (future) |
+| strategy-lab | 008 | `strategy` | strategies, risk engine (future) |
+| platform-ops | 009 | `app` | releases, backups, alerts |
+| ui | 006 | none | design system, pages |
 
 Modules interact through application-layer interfaces and domain events recorded in audit, never through each other's tables directly (reads via query services).
+
+Schema rules (ADR-007): foreign keys point `sip -> etf -> app` only; table names are unique across schemas; migrations write the schema out; the app uses bare names through the database `search_path`; `public` holds only `alembic_version`.
 
 ## 6. Daily flow (SIP)
 
@@ -122,7 +125,7 @@ Paper mode runs anywhere. Live mode requires the host's static IP registered wit
 - Security: single-user auth (API key / password) in v1; secrets only via env; broker tokens encrypted at rest.
 
 ## 9. Related documents
-- ADRs: `adr/ADR-001` to `ADR-006` (ADR-006: resilience, security, caching, delivery)
+- ADRs: `adr/ADR-001` to `ADR-007` (ADR-006: resilience, security, caching, delivery; ADR-007: schema per feature)
 - `cost-comparison.md`, `config-reference.md`
 - Feature specs: `specs/001`..`specs/009` (009: platform operations)
 - Agent rules: `AGENTS.md` (single source; `CLAUDE.md` points to it)

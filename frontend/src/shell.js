@@ -1,7 +1,14 @@
 import { api } from "./api.js";
 import { istNow, marketStatus } from "./format.js";
 
-const LATER = ["Overview", "SIP Plan", "Journal", "Ledger", "Model Lab", "Backtests", "Strategy Lab", "Settings"];
+const NAV = [
+  ["/", "Screener", "screener"],
+  ["/sip", "SIP Plan", "sip"],
+  ["/journal", "Journal", "journal"],
+  ["/ledger", "Ledger", "ledger"],
+];
+const LATER = ["Overview", "Model Lab", "Backtests", "Strategy Lab", "Settings"];
+const TITLES = { screener: "Screener", detail: "ETF", sip: "SIP Plan", journal: "Journal", ledger: "Ledger" };
 
 export function mountShell(active) {
   const app = document.querySelector("#app");
@@ -9,12 +16,12 @@ export function mountShell(active) {
     <div class="app">
       <nav class="rail" aria-label="Primary">
         <div class="brand">INSIDER</div>
-        <a href="/" ${active === "screener" ? 'aria-current="page"' : ""}>Screener</a>
+        ${NAV.map(([href, name, key]) => `<a href="${href}" ${active === key ? 'aria-current="page"' : ""}>${name}</a>`).join("")}
         ${LATER.map((name) => `<span class="nav-later" title="Not built yet">${name}</span>`).join("")}
       </nav>
       <div class="main">
         <header class="top">
-          <h1>${active === "detail" ? "ETF" : "Screener"}</h1>
+          <h1>${TITLES[active] || "INSIDER"}</h1>
           <span class="spacer"></span>
           <span class="badge" id="mode">PAPER</span>
           <span class="badge" id="market"></span>

@@ -1,4 +1,6 @@
-# Data Model: ML Model Lab
+﻿# Data Model: ML Model Lab
+
+Schema: `ml` for every table below (ADR-007). May reference `etf`, `sip`, `app`.
 
 ## model_registry
 id; key (e.g., `hgb`, `jev`); kind enum(baseline, sklearn, boosting, ensemble, external); mode enum(off, shadow, gating); params jsonb; pinned_version text null; created_at; mode_changed_at.

@@ -8,13 +8,17 @@ market:
   open: "09:15"
   # Cash session close (HH:MM). Order cutoff must be at or before this.
   close: "15:30"
-  # nse_api fetches the holiday list; file uses holiday_file only.
-  holiday_source: nse_api
-  # NSE holiday endpoint. A failed fetch falls back to holiday_file.
+  # NSE holiday endpoint. The worker fetches it daily and stores the dates in the database.
   holiday_url: "https://www.nseindia.com/api/holiday-master?type=trading"
-  # JSON list of holiday dates, relative to this config directory.
-  holiday_file: nse_holidays.json
-  # Extra closed dates on top of the NSE list (YYYY-MM-DD).
+  # Referer header NSE expects on that endpoint.
+  holiday_referer: "https://www.nseindia.com/resource-center/exchange-communication-holidays"
+  # Browser User-Agent header NSE expects on that endpoint.
+  holiday_user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+  # Which NSE segment's holidays to use. CM is the cash market (ETFs trade here).
+  holiday_segment: CM
+  # Seconds to wait before trying a failed holiday fetch again.
+  holiday_retry_sec: 300
+  # Emergency extra closed dates on top of the fetched list (YYYY-MM-DD). Normally empty.
   holiday_overrides: []
   # Open sessions that are not a normal weekday, such as Muhurat (date, open, close).
   special_sessions: []
@@ -34,30 +38,20 @@ sip:
   rollover_unspent_month_end: false
 
 basket:
-  # Symbols and weights. Target weights must sum to 1.
-  etfs:
-    # Placeholder symbols until the screener picks the real NSE tickers.
-    - symbol: smallcap250
-      # Share of the monthly budget aimed at this ETF.
-      target_weight: 0.4
-      # Lowest share after a tilt.
-      min_weight: 0.1
-      # Highest share after a tilt.
-      max_weight: 0.6
-    - symbol: midcap150
-      target_weight: 0.3
-      min_weight: 0.1
-      max_weight: 0.6
-    - symbol: "2nd smallcap"
-      target_weight: 0.3
-      min_weight: 0.1
-      max_weight: 0.6
+  # Plan symbols and weights live on the SIP plan, not here.
+  # The screener's basket draft seeds a new plan. This list stays empty.
+  etfs: []
+  # Bounds used when a plan leg does not set its own.
+  default_min_weight: 0.1
+  default_max_weight: 0.6
   # 0 keeps the target split. 1 fully tops up whatever is underweight.
   rebalance_tilt: 0.5
   # No tilt while each weight is inside this band of its target.
   tolerance_band: 0.05
 
 schedule:
+  # Fetch NSE trading holidays into the database (HH:MM). Runs every day, not only on trading days.
+  calendar_sync: "06:00"
   # Renew or check the broker token (HH:MM).
   token_refresh: "08:30"
   # Health check of data, broker, config, and the calendar (HH:MM).
@@ -128,6 +122,8 @@ dip_rules:
   min_order_value_inr: 500
   # Reject a quote older than this many seconds. The engine never guesses a price.
   require_fresh_quote_sec: 120
+  # basket_avg needs at least this many usable ETF quotes, or the day is skipped.
+  min_quotes: 1
 
 execution:
   # limit or market.
@@ -190,6 +186,15 @@ broker:
   active: paper
   # Which broker_cost_schedules row to use for charges.
   cost_schedule: dhan
+  # Dhan API root. Change it to point at Dhan's sandbox. Only used when broker.active is dhan and risk.mode is live.
+  dhan_base_url: "https://api.dhan.co/v2"
+
+paper:
+  # Fill price is the quote plus this many basis points, when the limit allows it.
+  slippage_bps: 5
+  # Chance a paper fill is only half the order. 0 fills the whole order. The seed makes it repeatable.
+  partial_fill_prob: 0
+  seed: 1
 
 data:
   # Quote providers tried in order. A stale or failed quote moves to the next one.

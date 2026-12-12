@@ -22,6 +22,12 @@ class Handler(SimpleHTTPRequestHandler):
             self.path = "/pages/screener/index.html"
         elif self.path == "/etf" or self.path.startswith("/etf?"):
             self.path = "/pages/etf-detail/index.html" + (("?" + self.path.split("?", 1)[1]) if "?" in self.path else "")
+        elif self.path == "/sip" or self.path.startswith("/sip?"):
+            self.path = "/pages/sip-plan/index.html"
+        elif self.path == "/journal" or self.path.startswith("/journal?"):
+            self.path = "/pages/journal/index.html"
+        elif self.path == "/ledger" or self.path.startswith("/ledger?"):
+            self.path = "/pages/ledger/index.html"
         super().do_GET()
 
     def do_POST(self):

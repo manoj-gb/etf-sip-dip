@@ -31,6 +31,15 @@ class GuardedBroker:
     async def get_order(self, client_order_id: str) -> BrokerOrder | None:
         return await self._inner.get_order(client_order_id)
 
+    async def cancel_order(self, client_order_id: str) -> BrokerOrder:
+        return await self._inner.cancel_order(client_order_id)
+
+    async def modify_order(self, client_order_id: str, limit_price_paise: int) -> BrokerOrder:
+        cfg = await self._config.effective()
+        if cfg.risk.kill_switch:
+            raise OrderBlocked("kill_switch")
+        return await self._inner.modify_order(client_order_id, limit_price_paise)
+
     async def place_order(self, order: OrderRequest) -> BrokerOrder:
         cfg = await self._config.effective()
         if cfg.risk.kill_switch:

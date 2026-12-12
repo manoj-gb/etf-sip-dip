@@ -25,6 +25,7 @@ class BrokerOrder:
     limit_price_paise: int
     status: str
     filled_qty: int
+    fill_price_paise: int | None = None
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,10 @@ class BrokerPort(Protocol):
     async def place_order(self, order: OrderRequest) -> BrokerOrder: ...
 
     async def get_order(self, client_order_id: str) -> BrokerOrder | None: ...
+
+    async def cancel_order(self, client_order_id: str) -> BrokerOrder: ...
+
+    async def modify_order(self, client_order_id: str, limit_price_paise: int) -> BrokerOrder: ...
 
 
 class MarketDataPort(Protocol):

@@ -10,6 +10,8 @@ from app.adapters.broker.guarded import GuardedBroker
 from app.adapters.broker.paper import PaperBroker
 from app.adapters.broker.resilient import ResilientBroker
 from app.adapters.broker.stubs import DhanBroker, GrowwBroker, KiteBroker
+from app.adapters.data.fake import FakeMarketData
+from app.adapters.data.nse_holidays import fetch_nse_holidays
 from app.adapters.memory.repos import (
     MemoryAuditRepo,
     MemoryConfigRepo,
@@ -61,6 +63,8 @@ class Container:
     replay: ReplayHarness = field(default_factory=ReplayHarness)
     session_factory: object | None = None
     universe: object | None = None
+    sip: object | None = None
+    market: object | None = None
 
     async def ping(self) -> bool:
         if self.engine is None:
@@ -124,6 +128,7 @@ def build_container(
     settings: Settings | None = None,
     clock: object | None = None,
     hasher: object | None = None,
+    holiday_fetcher: object | None = None,
 ) -> Container:
     settings = settings or get_settings()
     clock = clock or SystemClock()
@@ -146,7 +151,21 @@ def build_container(
     config_cache = TTLCache(ttl_sec=10, clock=clock)
     config = ConfigService(settings.config_dir, config_repo, clock, config_cache)
     audit = AuditService(audit_repo, clock)
-    calendar = CalendarService(config, settings.config_dir, TTLCache(ttl_sec=3600, clock=clock))
+    if settings.storage == "memory":
+        from app.adapters.memory.calendar import MemoryCalendarRepo
+
+        calendar_repo = MemoryCalendarRepo()
+    else:
+        from app.adapters.db.calendar_repo import PgCalendarRepo
+
+        calendar_repo = PgCalendarRepo(factory)
+    calendar = CalendarService(
+        config,
+        calendar_repo,
+        holiday_fetcher or fetch_nse_holidays,
+        TTLCache(ttl_sec=3600, clock=clock),
+        clock,
+    )
     inner = ResilientBroker(build_broker("paper"), clock, provider_repo=provider_repo)
     broker = GuardedBroker(inner, config, clock)
     telegram = TelegramNotifier(settings.telegram_bot_token, settings.telegram_chat_id, timeout_sec=8)
@@ -183,7 +202,15 @@ def build_container(
         from app.adapters.db.etf_repo import PgEtfRepo
 
         universe = PgEtfRepo(factory)
-    return Container(
+    if settings.storage == "memory":
+        from app.adapters.memory.sip import MemorySipRepo
+
+        sip = MemorySipRepo()
+    else:
+        from app.adapters.db.sip_repo import PgSipRepo
+
+        sip = PgSipRepo(factory)
+    container = Container(
         settings=settings,
         clock=clock,
         config=config,
@@ -201,4 +228,10 @@ def build_container(
         engine=engine,
         session_factory=factory,
         universe=universe,
+        sip=sip,
+        market=FakeMarketData({}),
     )
+    from app.application.sip.replay import register_replay
+
+    register_replay(container.replay)
+    return container

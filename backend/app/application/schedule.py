@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from app.config.models import AppConfig
 
 DAILY_JOBS: tuple[str, ...] = (
+    "calendar_sync",
     "token_refresh",
     "pre_check",
     "decision_window",
@@ -23,6 +24,7 @@ WEEKDAYS = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6
 def scheduled_time(name: str, cfg: AppConfig) -> time | None:
     schedule = cfg.schedule
     mapping = {
+        "calendar_sync": schedule.calendar_sync,
         "token_refresh": schedule.token_refresh,
         "pre_check": schedule.pre_check,
         "decision_window": schedule.decision_window_start,
