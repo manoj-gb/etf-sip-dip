@@ -43,8 +43,13 @@ def validate_config(cfg: AppConfig) -> None:
                         "target weight must sit between min_weight and max_weight",
                     )
                 )
-    if cfg.sip.quota_mode == "custom_weights" and not cfg.sip.quota_custom_weights:
-        errors.append(_err("sip.quota_custom_weights", "required when quota_mode is custom_weights"))
+    if cfg.sip.quota_mode != "equal_per_trading_day":
+        errors.append(
+            _err(
+                "sip.quota_mode",
+                "only equal_per_trading_day is available; front_loaded and custom_weights are not implemented",
+            )
+        )
     if cfg.risk.mode == "live" and cfg.broker.active == "paper":
         errors.append(_err("risk.mode", "live mode cannot use the paper broker"))
     if cfg.risk.mode == "live" and not checklist_green(cfg):

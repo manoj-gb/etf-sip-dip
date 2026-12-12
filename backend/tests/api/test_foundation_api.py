@@ -22,7 +22,7 @@ async def test_config_audit_jobs_and_risk(client) -> None:
         json={
             "changes": {
                 "schedule": {"decision_window_start": "15:05"},
-                "market": {"holiday_source": "file"},
+                "market": {"holiday_retry_sec": 600},
             },
             "reason": "shift",
         },
@@ -108,6 +108,7 @@ async def test_openapi_groups_the_routes(client) -> None:
         "Risk",
         "ETF screener",
         "Saved screens",
+        "SIP",
     ]
     assert spec["paths"]["/api/v1/auth/login"]["post"]["tags"] == ["Auth"]
     screen = spec["paths"]["/api/v1/etfs"]["post"]

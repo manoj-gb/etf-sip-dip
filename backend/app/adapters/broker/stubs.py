@@ -1,8 +1,11 @@
-"""Live broker contracts. Order placement is intentionally not implemented."""
+"""Live broker contracts. Order placement stays unimplemented until a transport is injected."""
 
 from __future__ import annotations
 
+from app.adapters.broker.dhan import DhanBroker
 from app.domain.ports import BrokerOrder, OrderRequest
+
+__all__ = ["DhanBroker", "GrowwBroker", "KiteBroker"]
 
 
 class _StubBroker:
@@ -15,9 +18,11 @@ class _StubBroker:
     async def get_order(self, client_order_id: str) -> BrokerOrder | None:
         raise NotImplementedError(f"{self.name} order adapter is not implemented")
 
+    async def cancel_order(self, client_order_id: str) -> BrokerOrder:
+        raise NotImplementedError(f"{self.name} order adapter is not implemented")
 
-def DhanBroker() -> _StubBroker:
-    return _StubBroker("dhan")
+    async def modify_order(self, client_order_id: str, limit_price_paise: int) -> BrokerOrder:
+        raise NotImplementedError(f"{self.name} order adapter is not implemented")
 
 
 def KiteBroker() -> _StubBroker:

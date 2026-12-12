@@ -1,4 +1,6 @@
-# Data Model: Platform Operations
+﻿# Data Model: Platform Operations
+
+Schema: `app` for every table below (ADR-007).
 
 ## releases
 id; version; git_sha; deployed_at; environment enum(local, paper, live); deployed_by; status enum(deployed, rolled_back, failed); notes.

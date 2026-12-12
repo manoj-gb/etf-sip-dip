@@ -1,4 +1,6 @@
-# Data Model: Strategy Lab
+﻿# Data Model: Strategy Lab
+
+Schema: `strategy` for every table below (ADR-007). May reference `etf`, `app`.
 
 ## strategies
 id; name; family; template_key null; created_at; archived bool.

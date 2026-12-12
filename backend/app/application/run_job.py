@@ -71,8 +71,12 @@ async def run_job(
         )
         return "skipped"
 
-    if name in cfg.schedule.calendar_jobs and not calendar.is_trading_day(today):
-        return await skipped("holiday")
+    if name in cfg.schedule.calendar_jobs:
+        if not calendar.verified:
+            await notifier.send("error", f"{name} skipped: no NSE holiday data for this year")
+            return await skipped("calendar_unavailable")
+        if not calendar.is_trading_day(today):
+            return await skipped("holiday")
     scheduled = scheduled_time(name, cfg)
     if scheduled is not None and missed(now, scheduled, cfg):
         return await skipped("missed_window")

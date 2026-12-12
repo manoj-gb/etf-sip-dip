@@ -1,20 +1,29 @@
-"""NSE holidays with a file fallback. Overrides and special sessions come from config."""
+"""Trading calendar. NSE holidays are fetched, stored in the database, and read from there.
+
+If the current year has no stored holidays the calendar is `verified=False`; trading jobs then skip
+and alert instead of assuming the market is open (ADR-006).
+"""
 
 from __future__ import annotations
 
-import json
-from datetime import date
-from pathlib import Path
+from collections.abc import Awaitable, Callable
+from datetime import date, datetime
 
-import httpx
+import structlog
 
+from app.config.models import MarketConfig
 from app.domain.calendar import is_trading_day, next_trading_day, trading_days_in_month
+
+log = structlog.get_logger(__name__)
+
+HolidayFetcher = Callable[[MarketConfig, float], Awaitable[dict[date, str]]]
 
 
 class TradingCalendar:
-    def __init__(self, holidays: set[date], special_sessions: set[date]) -> None:
+    def __init__(self, holidays: set[date], special_sessions: set[date], verified: bool = True) -> None:
         self.holidays = holidays
         self.special_sessions = special_sessions
+        self.verified = verified
 
     def is_trading_day(self, day: date) -> bool:
         return is_trading_day(day, self.holidays, self.special_sessions)
@@ -26,40 +35,25 @@ class TradingCalendar:
         return trading_days_in_month(year, month, self.holidays, self.special_sessions)
 
 
-def read_holiday_file(path: Path) -> set[date]:
-    if not path.exists():
-        return set()
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    return _dates_from(payload)
-
-
-def _dates_from(payload: object) -> set[date]:
-    found: set[date] = set()
-    if isinstance(payload, list):
-        for item in payload:
-            found |= _dates_from(item)
-        return found
-    if isinstance(payload, str):
-        try:
-            found.add(date.fromisoformat(payload[:10]))
-        except ValueError:
-            return found
-        return found
-    if isinstance(payload, dict):
-        for key in ("tradingDate", "date", "holidayDate"):
-            if key in payload and isinstance(payload[key], str):
-                found |= _dates_from(payload[key])
-        for value in payload.values():
-            if isinstance(value, list | dict):
-                found |= _dates_from(value)
-    return found
-
-
 class CalendarService:
-    def __init__(self, config_service: object, config_dir: str, cache: object) -> None:
+    def __init__(
+        self, config_service: object, repo: object, fetcher: HolidayFetcher, cache: object, clock: object
+    ) -> None:
         self._config = config_service
-        self._dir = Path(config_dir)
+        self._repo = repo
+        self._fetcher = fetcher
         self._cache = cache
+        self._clock = clock
+        self._last_attempt: datetime | None = None
+
+    async def sync(self) -> int:
+        """Fetch from NSE and store. Raises on any failure so the caller can report it."""
+        cfg = await self._config.effective()
+        self._last_attempt = self._clock.now_utc()
+        holidays = await self._fetcher(cfg.market, cfg.resilience.timeout_sec.default)
+        await self._repo.replace(holidays)
+        self._cache.invalidate()
+        return len(holidays)
 
     async def snapshot(self) -> TradingCalendar:
         version = await self._config.version_id()
@@ -68,27 +62,25 @@ class CalendarService:
         if isinstance(cached, TradingCalendar):
             return cached
         cfg = await self._config.effective()
-        holidays = await self._load_holidays(cfg)
-        holidays.update(cfg.market.holiday_overrides)
+        holidays, synced_years = await self._repo.load()
+        year = self._clock.today_ist().year
+        if year not in synced_years and self._retry_due(cfg):
+            try:
+                await self.sync()
+                holidays, synced_years = await self._repo.load()
+            except Exception as exc:
+                log.error("calendar_sync_failed", error=type(exc).__name__, detail=str(exc))
+        verified = year in synced_years
+        holidays = holidays | set(cfg.market.holiday_overrides)
         special = {session.date for session in cfg.market.special_sessions}
-        calendar = TradingCalendar(holidays, special)
-        self._cache.ttl_sec = cfg.cache.ttl_calendar_sec
-        self._cache.set(cache_key, calendar)
+        calendar = TradingCalendar(holidays, special, verified)
+        if verified:
+            self._cache.ttl_sec = cfg.cache.ttl_calendar_sec
+            self._cache.set(cache_key, calendar)
         return calendar
 
-    async def _load_holidays(self, cfg: object) -> set[date]:
-        path = Path(cfg.market.holiday_file)
-        if not path.is_absolute():
-            path = self._dir / path
-        fallback = read_holiday_file(path)
-        if cfg.market.holiday_source == "file":
-            return fallback
-        timeout = cfg.resilience.timeout_sec.default
-        try:
-            async with httpx.AsyncClient(timeout=timeout) as client:
-                response = await client.get(cfg.market.holiday_url)
-                response.raise_for_status()
-                parsed = _dates_from(response.json())
-        except Exception:
-            return fallback
-        return parsed or fallback
+    def _retry_due(self, cfg: object) -> bool:
+        if self._last_attempt is None:
+            return True
+        waited = (self._clock.now_utc() - self._last_attempt).total_seconds()
+        return waited >= cfg.market.holiday_retry_sec

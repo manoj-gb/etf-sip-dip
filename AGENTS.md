@@ -10,7 +10,7 @@ India-focused ETF SIP platform: Tickertape-style ETF screener, a daily dip-aware
 ## 1. Read before you act
 Always load, in this order, what applies to the task:
 1. `.specify/memory/constitution.md` (non-negotiable principles)
-2. `docs/architecture/overview.md`, relevant `docs/architecture/adr/*`, `docs/architecture/config-reference.md`
+2. `docs/architecture/overview.md`, relevant `docs/architecture/adr/*` (ADR-007 before touching any table), `docs/architecture/config-reference.md`
 3. The feature folder `specs/NNN-name/` (`spec.md`, `plan.md`, `data-model.md`, `contracts/openapi.yaml`, `tasks.md`)
 If code and spec disagree, stop and ask; do not silently pick one. Update the spec in the same change when a decision changes.
 
@@ -49,6 +49,7 @@ Turn tasks into verifiable goals and loop until verified:
 - **Resilience.** Every external call: timeout, bounded retries with backoff+jitter (safe calls only), rate limiter, circuit breaker, defined fallback. On stale data or open breaker: skip and log, never guess (ADR-006).
 - **No look-ahead** in ML features/labels. Models start in shadow mode and must beat baselines before gating.
 - **Costs** (brokerage, STT, stamp, exchange, SEBI, GST, DP) apply to every simulated and real trade.
+- **Schema per feature** (ADR-007). Tables live in `app` (001, 009), `etf` (002), `sip` (003), `ml` (004), `backtest` (005), `margin` (007), `strategy` (008); `public` only has `alembic_version`. New migrations write the schema in every statement, FKs point `sip -> etf -> app` only, table names stay unique across schemas, app SQL uses bare names via the database `search_path`. State the schema in each `data-model.md`. Guard test: `backend/tests/unit/test_schema_layout.py`.
 - **No new service/datastore** without a written justification in the plan's Complexity Tracking.
 
 ## 7. Workflow (spec-kit, `.specify/`)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -39,7 +39,10 @@ def settings() -> Settings:
 
 @pytest.fixture
 def container(settings, clock):
-    return build_container(settings, clock=clock, hasher=FAST_HASHER)
+    async def holidays(_market, _timeout):
+        return {date(2026, 11, 12): "Test holiday"}
+
+    return build_container(settings, clock=clock, hasher=FAST_HASHER, holiday_fetcher=holidays)
 
 
 @pytest.fixture

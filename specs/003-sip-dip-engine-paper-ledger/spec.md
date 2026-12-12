@@ -75,7 +75,7 @@ Plan, Allocation, Daily decision, Order, Fill, Charge, Lot, Holding, Cash ledger
 - **SC-005**: Decision-to-orders latency under 5 s from window start.
 
 ## Assumptions
-- Basket ETFs chosen from spec 002 (user selects; no hardcoded symbols).
+- Basket ETFs chosen from spec 002 (user selects; no hardcoded symbols). The plan rows (`sip_plans`, `plan_allocations`) are the source of truth. `basket_draft` seeds a new draft. `basket` in config holds default bounds, tilt, and tolerance only.
 - CNC delivery, long-only, no leverage in this feature.
 - Quotes at decision time come from `MarketDataPort`; paper broker fills against those quotes.
 - Tax lot reporting FIFO; full tax computation out of scope.

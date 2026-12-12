@@ -22,9 +22,14 @@ class MarketConfig(_Group):
     timezone: str = "Asia/Kolkata"
     open: time = time(9, 15)
     close: time = time(15, 30)
-    holiday_source: Literal["nse_api", "file"] = "nse_api"
     holiday_url: str = "https://www.nseindia.com/api/holiday-master?type=trading"
-    holiday_file: str = "nse_holidays.json"
+    holiday_referer: str = "https://www.nseindia.com/resource-center/exchange-communication-holidays"
+    holiday_user_agent: str = (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0 Safari/537.36"
+    )
+    holiday_segment: str = "CM"
+    holiday_retry_sec: int = Field(default=300, ge=1)
     holiday_overrides: list[date] = Field(default_factory=list)
     special_sessions: list[SpecialSession] = Field(default_factory=list)
 
@@ -47,11 +52,14 @@ class EtfLeg(_Group):
 
 class BasketConfig(_Group):
     etfs: list[EtfLeg] = Field(default_factory=list)
+    default_min_weight: float = 0.1
+    default_max_weight: float = 0.6
     rebalance_tilt: float = 0.5
     tolerance_band: float = 0.05
 
 
 class ScheduleConfig(_Group):
+    calendar_sync: time = time(6, 0)
     token_refresh: time = time(8, 30)
     pre_check: time = time(14, 45)
     decision_window_start: time = time(15, 0)
@@ -99,6 +107,7 @@ class DipRulesConfig(_Group):
     force_deploy_last_n_days: int = 2
     min_order_value_inr: int = 500
     require_fresh_quote_sec: int = Field(default=120, ge=1)
+    min_quotes: int = Field(default=1, ge=1)
 
 
 class ExecutionConfig(_Group):
@@ -128,6 +137,13 @@ class MlConfig(_Group):
 class BrokerConfig(_Group):
     active: Literal["paper", "dhan", "kite", "groww"] = "paper"
     cost_schedule: str = "dhan"
+    dhan_base_url: str = "https://api.dhan.co/v2"
+
+
+class PaperConfig(_Group):
+    slippage_bps: int = Field(default=5, ge=0)
+    partial_fill_prob: float = Field(default=0, ge=0, le=1)
+    seed: int = 1
 
 
 class DataConfig(_Group):
@@ -262,6 +278,7 @@ class AppConfig(_Group):
     execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
     ml: MlConfig = Field(default_factory=MlConfig)
     broker: BrokerConfig = Field(default_factory=BrokerConfig)
+    paper: PaperConfig = Field(default_factory=PaperConfig)
     data: DataConfig = Field(default_factory=DataConfig)
     screener: ScreenerConfig = Field(default_factory=ScreenerConfig)
     risk: RiskConfig = Field(default_factory=RiskConfig)

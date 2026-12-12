@@ -84,3 +84,16 @@ class ResilientBroker:
         placed = await self._call(lambda: self._inner.place_order(order), safe_retry=False)
         assert isinstance(placed, BrokerOrder)
         return placed
+
+    async def cancel_order(self, client_order_id: str) -> BrokerOrder:
+        cancelled = await self._call(lambda: self._inner.cancel_order(client_order_id), safe_retry=True)
+        assert isinstance(cancelled, BrokerOrder)
+        return cancelled
+
+    async def modify_order(self, client_order_id: str, limit_price_paise: int) -> BrokerOrder:
+        modified = await self._call(
+            lambda: self._inner.modify_order(client_order_id, limit_price_paise),
+            safe_retry=False,
+        )
+        assert isinstance(modified, BrokerOrder)
+        return modified

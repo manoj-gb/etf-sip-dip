@@ -1,4 +1,4 @@
-# Configuration Reference
+﻿# Configuration Reference
 
 Resolution: defaults -> `config/config.yaml` -> `.env` (secrets only) -> DB override (Settings UI). Every key below is editable unless marked (env). Times are `HH:MM` in `market.timezone`; all are validated (e.g., `decision_window_start < decision_window_end <= order_cutoff <= market.close`).
 
@@ -8,10 +8,12 @@ Resolution: defaults -> `config/config.yaml` -> `.env` (secrets only) -> DB over
 | timezone | str | Asia/Kolkata | Scheduling/display zone |
 | open | time | 09:15 | Session open |
 | close | time | 15:30 | Session close |
-| holiday_source | enum | nse_api | `nse_api`, `file` |
-| holiday_url | str | NSE holiday-master | Used when source is `nse_api`; file is the fallback |
-| holiday_file | str | nse_holidays.json | Fallback holiday list, relative to the config directory |
-| holiday_overrides | list[date] | [] | Extra closed dates |
+| holiday_url | str | NSE holiday-master | Fetched daily by the worker and stored in `app.trading_calendar`. Holidays are data in the database, never in config or code |
+| holiday_referer | str | NSE holidays page | Header NSE expects |
+| holiday_user_agent | str | browser UA | Header NSE expects |
+| holiday_segment | str | CM | NSE segment used (CM = cash market) |
+| holiday_retry_sec | int | 300 | Wait before retrying a failed fetch. With no holidays for the current year, trading jobs skip and alert (ADR-006) |
+| holiday_overrides | list[date] | [] | Emergency extra closed dates; normally empty |
 | special_sessions | list | [] | Muhurat etc: date, open, close |
 
 ## sip
@@ -19,22 +21,24 @@ Resolution: defaults -> `config/config.yaml` -> `.env` (secrets only) -> DB over
 |---|---|---|---|
 | monthly_budget_inr | int | 30000 | Budget per calendar month |
 | plan_start / plan_end | date | today / null | Active range |
-| quota_mode | enum | equal_per_trading_day | `equal_per_trading_day`, `front_loaded`, `custom_weights` |
+| quota_mode | enum | equal_per_trading_day | Only `equal_per_trading_day` is implemented. `front_loaded` and `custom_weights` are rejected |
 | quota_custom_weights | list[float] | [] | Per trading-day weights |
 | rollover_unspent_month_end | bool | false | Carry unspent into next month instead of forcing deploy |
 
 ## basket
+Plan symbols and weights live on `sip_plans` / `plan_allocations`. The screener basket draft seeds a new plan. `etfs` here is optional and empty by default.
+
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| etfs[].symbol | str | smallcap250, midcap150, 2nd smallcap | NSE symbols (chosen via screener) |
-| etfs[].target_weight | float | e.g. 0.4/0.3/0.3 | Must sum to 1 |
-| etfs[].min_weight / max_weight | float | 0.1 / 0.6 | Bounds after tilt |
+| etfs | list | [] | Optional default legs. Target weights must sum to 1 when the list is not empty |
+| default_min_weight / default_max_weight | float | 0.1 / 0.6 | Bounds used when a plan leg omits its own, widened to include the target |
 | rebalance_tilt | float | 0.5 | 0 = pure target split, 1 = full catch-up to underweight |
 | tolerance_band | float | 0.05 | No tilt inside band |
 
 ## schedule (all editable)
 | Key | Default | Job |
 |---|---|---|
+| calendar_sync | 06:00 | Fetch NSE holidays into the database. Runs every day |
 | token_refresh | 08:30 | Broker token renew/check |
 | pre_check | 14:45 | Data/broker/config health, calendar check |
 | decision_window_start | 15:00 | Earliest decision |
@@ -66,6 +70,7 @@ Resolution: defaults -> `config/config.yaml` -> `.env` (secrets only) -> DB over
 | force_deploy_last_n_days | int | 2 | Month-end force deploy |
 | min_order_value_inr | int | 500 | Skip legs below |
 | require_fresh_quote_sec | int | 120 | Max quote age |
+| min_quotes | int | 1 | `basket_avg` skips the day when fewer ETFs are usable |
 
 ## execution
 | Key | Default | Meaning |
@@ -97,6 +102,10 @@ Resolution: defaults -> `config/config.yaml` -> `.env` (secrets only) -> DB over
 |---|---|---|
 | broker.active | paper | `paper`, `dhan`, `kite`, `groww` |
 | broker.cost_schedule | dhan | Selects `broker_cost_schedules` row |
+| broker.dhan_base_url | https://api.dhan.co/v2 | Dhan API root (sandbox or production) |
+| paper.slippage_bps | 5 | Paper fill is the quote plus this many basis points |
+| paper.partial_fill_prob | 0 | Chance a paper fill is half size. 0 fills the whole order |
+| paper.seed | 1 | Makes a partial fill repeatable |
 | data.quote_providers | [angel, fyers, upstox, nse_eod] | Ordered fallback |
 | data.rate_limit_per_sec | provider-specific | |
 

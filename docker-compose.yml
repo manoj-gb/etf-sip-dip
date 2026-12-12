@@ -1,5 +1,5 @@
 services:
-  # Local Postgres is off. The app uses Aiven via DATABASE_URL in .env.
+  # Local Postgres is off. The app uses Neon via DATABASE_URL in .env.
   # To run a local DB again, uncomment this service (and the volume below), then:
   #   docker compose up -d postgres
   # and point DATABASE_URL / DATABASE_URL_SYNC at localhost.
