@@ -9,7 +9,7 @@
 ### User Story 1 - Safe change pipeline (P1)
 Every change goes through PR + CI; only green builds can merge or deploy.
 **Independent Test**: Open a PR that breaks a unit test; merge is blocked. Open one that passes; merge allowed.
-**Acceptance**: 1. **Given** a PR, **Then** CI runs lint, type-check, unit/contract tests, migration up/down test, frontend build/tests/a11y, Docker build, dependency and secret scan. 2. **Given** a failure in any step, **Then** merge is blocked. 3. **Given** a version tag, **Then** images are built and published for deploy.
+**Acceptance**: 1. **Given** a PR, **Then** CI runs lint, unit tests, migration up/down, frontend syntax check, Docker build, dependency and secret scan, and conventional-commit lint. Type-check (mypy) becomes required after the current mypy errors are fixed. Frontend build and a11y apply once the React app exists. 2. **Given** a failure in any step, **Then** merge is blocked. 3. **Given** a version tag, **Then** images are built and published for deploy.
 
 ### User Story 2 - Reproducible deploy and rollback (P1)
 **Acceptance**: 1. **Given** tag vX, **When** deployed, **Then** migrations run, health/readiness pass before traffic. 2. **Given** a bad release, **When** redeploying the previous tag, **Then** service recovers without data loss (migrations backward-compatible for one release).

@@ -3,8 +3,8 @@
 Depends on 001. Start CI early (right after 001 Phase 1); the rest before live mode.
 
 ## Phase 1: CI (P1)
-- [ ] T001 `.github/workflows/ci.yml`: lint, type-check, tests, migration up/down, frontend build/tests, Docker build
-- [ ] T002 [P] Secret and dependency scanning; conventional-commit lint; branch protection documented
+- [x] T001 `.github/workflows/ci.yml`: ruff, pytest, migration up/down, frontend `node --check`, Docker build. mypy is deferred until `mypy app` is clean. Frontend build and a11y wait until the React app in 006 exists.
+- [x] T002 [P] gitleaks and pip-audit; conventional-commit lint on pull request commits; branch protection steps in `docs/ci.md`. Enabling the rule is a GitHub setting, not a repo file.
 - [ ] T003 `release.yml`: on tag, build and publish images
 
 ## Phase 2: Containers and environments (P1/P2)

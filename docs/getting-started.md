@@ -138,7 +138,11 @@ Run that block from `backend`.
 
 An empty webhook means the Discord sender returns without calling Discord. Telegram works the same way: both token and chat id must be set, then restart.
 
-## 7. What is running
+## 7. Pull request checks
+
+Pushes and pull requests run `.github/workflows/ci.yml`. The jobs, and the one-time GitHub branch protection setup, are in [ci.md](ci.md). CI does not read `.env`.
+
+## 8. What is running
 
 - The API serves `/api/v1` and Swagger.
 - The worker runs the clock jobs. With no worker, Swagger still works and jobs do not fire.
