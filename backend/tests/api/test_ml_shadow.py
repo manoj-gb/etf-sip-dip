@@ -10,6 +10,7 @@ from app.application.sip.evaluate_day_job import evaluate_plan
 from app.application.sip.jobs import decide_all
 from app.domain.etf.models import EtfListing
 from app.domain.etf.stored import StoredBar
+from app.domain.ml.ports import Prediction
 from app.domain.ports import Quote
 
 _SHADOW = {"baseline_always", "baseline_dip", "logreg", "hgb", "xgb", "lgbm", "ensemble", "jev"}
@@ -147,6 +148,46 @@ async def test_a_preview_uses_gating_votes_and_stores_nothing(client, container,
     assert decision.model_votes[0]["mode"] == "gating"
     assert await container.sip.decision_on(plan_id, date(2026, 11, 10)) is None
     assert container.ml.list_predictions() == []
+
+
+async def test_preview_does_not_spend_the_jev_budget(client, container, monkeypatch) -> None:
+    await _login(client)
+    await _ready(container)
+    plan_id = await _plan(client)
+    await container.config.save({"ml": {"mode_per_model": {"jev": "gating"}}}, actor="test", reason="gate jev")
+    spent = {"n": 0}
+
+    class SpendingJev:
+        async def predict(self, _features: dict) -> Prediction:
+            spent["n"] += 1
+            container.ml.add_jev_call(container.clock.today_ist().isoformat())
+            await container.notifier.send("error", "Jev request failed")
+            return Prediction(0.1, "down", 0.9, False, {})
+
+    container.jev = SpendingJev()
+
+    async def ready(*_args, **_kwargs):
+        return {"complete": True, "rsi_14": 40.0}, None
+
+    monkeypatch.setattr("app.application.ml.predict_day._features", ready)
+
+    preview = await evaluate_plan(container, plan_id, persist=False)
+    assert preview is not None
+    assert spent["n"] == 0
+    assert container.ml.jev_usage("2026-11-10")["calls"] == 0
+    assert container.ml.list_predictions() == []
+
+    saved = await evaluate_plan(container, plan_id, persist=True)
+    assert saved is not None
+    assert saved.verdict == "BLOCKED"
+    assert spent["n"] == 1
+    assert container.ml.jev_usage("2026-11-10")["calls"] == 1
+
+    again = await evaluate_plan(container, plan_id, persist=False)
+    assert again is not None
+    assert again.verdict == "BLOCKED"
+    assert spent["n"] == 1
+    assert container.ml.jev_usage("2026-11-10")["calls"] == 1
 
 
 async def test_a_gating_vote_blocks_the_buy(client, container, monkeypatch) -> None:

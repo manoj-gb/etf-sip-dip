@@ -17,7 +17,9 @@ from app.domain.ml.ports import Prediction
 from app.domain.sip.state import Vote
 
 
-async def predict_for_decision(container, plan, decision, *, trading_date: date | None = None) -> list[dict]:
+async def predict_for_decision(
+    container, plan, decision, *, trading_date: date | None = None, live: bool = True
+) -> list[dict]:
     cfg = await container.config.effective()
     today = trading_date or (container.clock.today_ist() if decision is None else decision.trading_date)
     decision_id = None if decision is None else decision.id
@@ -29,6 +31,11 @@ async def predict_for_decision(container, plan, decision, *, trading_date: date 
             continue
         model, artifact_path = _model(container, cfg, key)
         for symbol in symbols:
+            if key == "jev":
+                reused = _reuse_jev(container, symbol, today, cfg.ml.horizon_days, mode, decision_id, live)
+                if reused is not None:
+                    stored.append(reused)
+                    continue
             features, reason = await _features(container, cfg, symbol, today)
             if reason is not None or model is None:
                 prediction = Prediction(
@@ -61,6 +68,42 @@ async def predict_for_decision(container, plan, decision, *, trading_date: date 
             }
             stored.append(row if decision is None else container.ml.save_prediction(row))
     return stored
+
+
+def _reuse_jev(container, symbol: str, today: date, horizon: int, mode: str, decision_id, live: bool) -> dict | None:
+    as_of = today.isoformat()
+    for row in container.ml.list_predictions(model="jev", symbol=symbol):
+        if row["as_of"] == as_of and row["horizon_days"] == horizon:
+            return {
+                "model": "jev",
+                "mode": mode,
+                "symbol": symbol,
+                "decision_id": decision_id,
+                "as_of": as_of,
+                "horizon_days": horizon,
+                "p_up": row["p_up"],
+                "label": row["label"],
+                "confidence": row["confidence"],
+                "features": row.get("features") or {},
+                "meta": dict(row.get("meta") or {}),
+                "created_at": row.get("created_at"),
+            }
+    if live:
+        return None
+    return {
+        "model": "jev",
+        "mode": mode,
+        "symbol": symbol,
+        "decision_id": decision_id,
+        "as_of": as_of,
+        "horizon_days": horizon,
+        "p_up": None,
+        "label": "abstain",
+        "confidence": None,
+        "features": {},
+        "meta": {"reason": "preview"},
+        "created_at": container.clock.now_utc().isoformat(),
+    }
 
 
 def votes_from(rows: list[dict]) -> tuple[Vote, ...]:
