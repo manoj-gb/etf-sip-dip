@@ -32,9 +32,14 @@ async def predict_for_decision(
         model, artifact_path = _model(container, cfg, key)
         for symbol in symbols:
             if key == "jev":
-                reused = _reuse_jev(container, symbol, today, cfg.ml.horizon_days, mode, decision_id, live)
+                reused = _scored_jev(container, symbol, today, cfg.ml.horizon_days, mode, decision_id)
                 if reused is not None:
+                    if live:
+                        _account_quote(container, reused)
                     stored.append(reused)
+                    continue
+                if not live:
+                    stored.append(await _quote_jev(container, model, cfg, symbol, today, mode, decision_id))
                     continue
             features, reason = await _features(container, cfg, symbol, today)
             if reason is not None or model is None:
@@ -70,26 +75,65 @@ async def predict_for_decision(
     return stored
 
 
-def _reuse_jev(container, symbol: str, today: date, horizon: int, mode: str, decision_id, live: bool) -> dict | None:
+def _scored_jev(container, symbol: str, today: date, horizon: int, mode: str, decision_id) -> dict | None:
     as_of = today.isoformat()
+    found = None
     for row in container.ml.list_predictions(model="jev", symbol=symbol):
-        if row["as_of"] == as_of and row["horizon_days"] == horizon:
-            return {
-                "model": "jev",
-                "mode": mode,
-                "symbol": symbol,
-                "decision_id": decision_id,
-                "as_of": as_of,
-                "horizon_days": horizon,
-                "p_up": row["p_up"],
-                "label": row["label"],
-                "confidence": row["confidence"],
-                "features": row.get("features") or {},
-                "meta": dict(row.get("meta") or {}),
-                "created_at": row.get("created_at"),
-            }
-    if live:
+        if row["as_of"] == as_of and row["horizon_days"] == horizon and row.get("p_up") is not None:
+            found = row
+            break
+    if found is None:
+        found = container.ml.jev_quote(symbol, as_of, horizon)
+    if found is None:
         return None
+    return _jev_row(found, mode, decision_id, as_of, horizon, symbol)
+
+
+def _account_quote(container, row: dict) -> None:
+    meta = dict(row.get("meta") or {})
+    if meta.get("accounted") is not False:
+        return
+    day = row["as_of"]
+    container.ml.add_jev_call(day)
+    container.ml.add_jev_tokens(
+        day,
+        int(meta.get("input_tokens") or 0),
+        str(meta.get("model") or ""),
+        str(meta.get("cost_inr") or "0"),
+    )
+    meta["accounted"] = True
+    row["meta"] = meta
+    container.ml.remember_jev_quote(row["symbol"], row["as_of"], row["horizon_days"], row)
+
+
+async def _quote_jev(container, model, cfg, symbol: str, today: date, mode: str, decision_id) -> dict:
+    features, reason = await _features(container, cfg, symbol, today)
+    if reason is not None or model is None or not hasattr(model, "quote"):
+        prediction = Prediction(None, "abstain", None, True, {"reason": reason or "preview"})
+    else:
+        prediction = await model.quote(features)
+        if prediction.abstain and "reason" not in prediction.meta:
+            prediction = replace(prediction, meta={**prediction.meta, "reason": "incomplete"})
+    row = {
+        "model": "jev",
+        "mode": mode,
+        "symbol": symbol,
+        "decision_id": decision_id,
+        "as_of": today.isoformat(),
+        "horizon_days": cfg.ml.horizon_days,
+        "p_up": prediction.p_up,
+        "label": prediction.label,
+        "confidence": prediction.confidence,
+        "features": {name: value for name, value in features.items() if name != "complete"},
+        "meta": dict(prediction.meta),
+        "created_at": container.clock.now_utc().isoformat(),
+    }
+    if row["p_up"] is not None:
+        container.ml.remember_jev_quote(symbol, row["as_of"], row["horizon_days"], row)
+    return row
+
+
+def _jev_row(found: dict, mode: str, decision_id, as_of: str, horizon: int, symbol: str) -> dict:
     return {
         "model": "jev",
         "mode": mode,
@@ -97,12 +141,12 @@ def _reuse_jev(container, symbol: str, today: date, horizon: int, mode: str, dec
         "decision_id": decision_id,
         "as_of": as_of,
         "horizon_days": horizon,
-        "p_up": None,
-        "label": "abstain",
-        "confidence": None,
-        "features": {},
-        "meta": {"reason": "preview"},
-        "created_at": container.clock.now_utc().isoformat(),
+        "p_up": found["p_up"],
+        "label": found["label"],
+        "confidence": found["confidence"],
+        "features": found.get("features") or {},
+        "meta": dict(found.get("meta") or {}),
+        "created_at": found.get("created_at"),
     }
 
 

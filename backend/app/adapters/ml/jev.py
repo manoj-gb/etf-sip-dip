@@ -63,7 +63,37 @@ class JevService:
             self._repo.add_jev_failure(day)
             await self._notifier.send("error", "Jev request failed")
             return _abstain("error")
-        return await self._read(cfg, day, response)
+        return await self._read(cfg, day, response, record=True)
+
+    async def quote(self, features: dict) -> Prediction:
+        """One unscored look for a preview. No budget, failure, breaker, or alert."""
+        if features.get("complete") is not True:
+            return _abstain("incomplete")
+        if not self._api_key:
+            return _abstain("no_key")
+        cfg = await self._config.effective()
+        day = self._clock.today_ist().isoformat()
+        if self._repo.jev_usage(day)["calls"] >= cfg.ml.jev_daily_call_budget:
+            return _abstain("budget")
+        try:
+            response = await self._post_once(cfg, features)
+        except Exception:
+            return _abstain("error")
+        return await self._read(cfg, day, response, record=False)
+
+    async def _post_once(self, cfg, features: dict) -> httpx.Response:
+        timeout = cfg.resilience.timeout_sec.default
+        client_kwargs: dict = {"base_url": cfg.ml.jev_base_url, "timeout": timeout}
+        if self._transport is not None:
+            client_kwargs["transport"] = self._transport
+        async with httpx.AsyncClient(**client_kwargs) as client:
+            response = await client.post(
+                "/v1/systemone",
+                json=_payload(cfg, features),
+                headers={"Authorization": f"Bearer {self._api_key}"},
+            )
+            response.raise_for_status()
+            return response
 
     async def _post(self, cfg, features: dict) -> httpx.Response:
         resilience = cfg.resilience
@@ -79,24 +109,7 @@ class JevService:
                 self._clock,
             )
         timeout = resilience.timeout_sec.default
-        state = {_label(name): value for name, value in features.items() if name != "complete" and value is not None}
-        body = {
-            "model": cfg.ml.jev_model,
-            "state": state,
-            "questions": {
-                "direction": {
-                    "type": "choice",
-                    "instructions": (
-                        f"Over the next {cfg.ml.horizon_days} trading days will this ETF close above today's price?"
-                    ),
-                    "criteria": {
-                        "up": f"The close is more than {cfg.ml.label_threshold_pct} percent above today's price.",
-                        "flat": f"The close stays within {cfg.ml.label_threshold_pct} percent of today's price.",
-                        "down": f"The close is more than {cfg.ml.label_threshold_pct} percent below today's price.",
-                    },
-                }
-            },
-        }
+        body = _payload(cfg, features)
 
         client_kwargs: dict = {"base_url": cfg.ml.jev_base_url, "timeout": timeout}
         if self._transport is not None:
@@ -128,30 +141,58 @@ class JevService:
         assert isinstance(sent, httpx.Response)
         return sent
 
-    async def _read(self, cfg, day: str, response: httpx.Response) -> Prediction:
+    async def _read(self, cfg, day: str, response: httpx.Response, *, record: bool) -> Prediction:
         payload = response.json()
         served = str(payload.get("model") or "")
         tokens = int(payload.get("usage", {}).get("input_tokens") or 0)
         rate = Decimal(str(cfg.ml.jev_inr_per_million_input_tokens))
         cost = (Decimal(tokens) * rate / _MILLION).quantize(Decimal("0.0001"))
-        self._repo.add_jev_tokens(day, tokens, served, format(cost, "f"))
+        if record:
+            self._repo.add_jev_tokens(day, tokens, served, format(cost, "f"))
         answer = payload.get("answers", {}).get("direction", {})
         probabilities = answer.get("probabilities") or {}
         request_id = response.headers.get("x-typesafe-request-id")
         meta = {"request_id": request_id, "model": served, "probabilities": probabilities}
+        if not record:
+            meta["input_tokens"] = tokens
+            meta["cost_inr"] = format(cost, "f")
+            meta["accounted"] = False
         if served != cfg.ml.jev_model:
-            await self._notifier.send("error", f"Jev served {served}, pinned model is {cfg.ml.jev_model}")
+            if record:
+                await self._notifier.send("error", f"Jev served {served}, pinned model is {cfg.ml.jev_model}")
             return _abstain("version_mismatch", meta)
         try:
             confidence = float(answer["confidence"])
             p_up = float(probabilities["up"])
             label = str(answer["choice"])
         except (KeyError, TypeError, ValueError):
-            self._repo.add_jev_failure(day)
+            if record:
+                self._repo.add_jev_failure(day)
             return _abstain("bad_response", meta)
         if confidence < cfg.ml.jev_min_confidence:
             return _abstain("low_confidence", meta)
         return Prediction(p_up=p_up, label=label, confidence=confidence, abstain=False, meta=meta)
+
+
+def _payload(cfg, features: dict) -> dict:
+    state = {_label(name): value for name, value in features.items() if name != "complete" and value is not None}
+    return {
+        "model": cfg.ml.jev_model,
+        "state": state,
+        "questions": {
+            "direction": {
+                "type": "choice",
+                "instructions": (
+                    f"Over the next {cfg.ml.horizon_days} trading days will this ETF close above today's price?"
+                ),
+                "criteria": {
+                    "up": f"The close is more than {cfg.ml.label_threshold_pct} percent above today's price.",
+                    "flat": f"The close stays within {cfg.ml.label_threshold_pct} percent of today's price.",
+                    "down": f"The close is more than {cfg.ml.label_threshold_pct} percent below today's price.",
+                },
+            }
+        },
+    }
 
 
 def usage_view(repo, cfg, day: str) -> dict:

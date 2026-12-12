@@ -15,6 +15,7 @@ class MemoryMlRepo:
         self.promotions: list[dict] = []
         self.drift: list[dict] = []
         self.jev: dict[str, dict] = {}
+        self.quotes: dict[tuple[str, str, int], dict] = {}
 
     def save_run(self, row: dict) -> dict:
         stored = {**row, "id": len(self.runs) + 1}
@@ -108,6 +109,14 @@ class MemoryMlRepo:
         stored = {**row, "id": len(self.promotions) + 1}
         self.promotions.append(stored)
         return stored
+
+    def remember_jev_quote(self, symbol: str, as_of: str, horizon: int, row: dict) -> None:
+        if row.get("p_up") is None:
+            return
+        self.quotes[(symbol, as_of, int(horizon))] = dict(row)
+
+    def jev_quote(self, symbol: str, as_of: str, horizon: int) -> dict | None:
+        return self.quotes.get((symbol, as_of, int(horizon)))
 
     def jev_usage(self, day: str) -> dict:
         return self.jev.setdefault(

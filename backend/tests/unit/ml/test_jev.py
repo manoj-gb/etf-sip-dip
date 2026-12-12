@@ -162,3 +162,30 @@ async def test_missing_key_does_not_call(container) -> None:
     assert prediction.abstain is True
     assert prediction.meta["reason"] == "no_key"
     assert container.ml.jev_usage("2026-11-10")["calls"] == 0
+
+
+async def test_a_quote_keeps_budget_failures_and_the_breaker_for_the_live_call(container) -> None:
+    recorded = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    notes = Notes()
+    stage = {"quote": True}
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        if stage["quote"]:
+            stage["quote"] = False
+            return _json({"detail": "unavailable"}, status=503)
+        return _json(recorded)
+
+    service = _service(container, handler, notifier=notes)
+    quoted = await service.quote(FEATURES)
+    assert quoted.abstain is True
+    assert quoted.meta["reason"] == "error"
+    usage = container.ml.jev_usage("2026-11-10")
+    assert usage["calls"] == 0
+    assert usage["failures"] == 0
+    assert notes.messages == []
+
+    scored = await service.quote(FEATURES)
+    assert scored.label == "up"
+    assert scored.meta["accounted"] is False
+    assert container.ml.jev_usage("2026-11-10")["calls"] == 0
+    assert notes.messages == []

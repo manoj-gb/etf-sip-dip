@@ -158,13 +158,21 @@ async def test_preview_does_not_spend_the_jev_budget(client, container, monkeypa
     spent = {"n": 0}
 
     class SpendingJev:
+        def __init__(self) -> None:
+            self.quotes = 0
+
+        async def quote(self, _features: dict) -> Prediction:
+            self.quotes += 1
+            return Prediction(0.1, "down", 0.9, False, {"accounted": False, "input_tokens": 0, "cost_inr": "0"})
+
         async def predict(self, _features: dict) -> Prediction:
             spent["n"] += 1
             container.ml.add_jev_call(container.clock.today_ist().isoformat())
             await container.notifier.send("error", "Jev request failed")
             return Prediction(0.1, "down", 0.9, False, {})
 
-    container.jev = SpendingJev()
+    jev = SpendingJev()
+    container.jev = jev
 
     async def ready(*_args, **_kwargs):
         return {"complete": True, "rsi_14": 40.0}, None
@@ -173,21 +181,68 @@ async def test_preview_does_not_spend_the_jev_budget(client, container, monkeypa
 
     preview = await evaluate_plan(container, plan_id, persist=False)
     assert preview is not None
+    assert preview.verdict == "BLOCKED"
+    assert jev.quotes == 1
     assert spent["n"] == 0
     assert container.ml.jev_usage("2026-11-10")["calls"] == 0
+    assert container.ml.jev_usage("2026-11-10")["failures"] == 0
     assert container.ml.list_predictions() == []
 
     saved = await evaluate_plan(container, plan_id, persist=True)
     assert saved is not None
     assert saved.verdict == "BLOCKED"
-    assert spent["n"] == 1
+    assert spent["n"] == 0
+    assert jev.quotes == 1
     assert container.ml.jev_usage("2026-11-10")["calls"] == 1
 
     again = await evaluate_plan(container, plan_id, persist=False)
     assert again is not None
     assert again.verdict == "BLOCKED"
-    assert spent["n"] == 1
+    assert jev.quotes == 1
+    assert spent["n"] == 0
     assert container.ml.jev_usage("2026-11-10")["calls"] == 1
+
+
+async def test_a_stored_jev_abstain_does_not_skip_the_live_call(client, container, monkeypatch) -> None:
+    await _login(client)
+    await _ready(container)
+    plan_id = await _plan(client)
+    container.ml.save_prediction(
+        {
+            "model": "jev",
+            "mode": "shadow",
+            "symbol": "SMALLCAP",
+            "decision_id": None,
+            "as_of": "2026-11-10",
+            "horizon_days": 5,
+            "p_up": None,
+            "label": "abstain",
+            "confidence": None,
+            "features": {},
+            "meta": {"reason": "no_bar"},
+            "created_at": "2026-11-10T09:00:00+00:00",
+        }
+    )
+    called = {"n": 0}
+
+    class LaterJev:
+        async def quote(self, _features: dict) -> Prediction:
+            raise AssertionError("preview")
+
+        async def predict(self, _features: dict) -> Prediction:
+            called["n"] += 1
+            return Prediction(0.8, "up", 0.8, False, {})
+
+    container.jev = LaterJev()
+
+    async def ready(*_args, **_kwargs):
+        return {"complete": True, "rsi_14": 40.0}, None
+
+    monkeypatch.setattr("app.application.ml.predict_day._features", ready)
+    saved = await evaluate_plan(container, plan_id, persist=True)
+    assert saved is not None
+    assert called["n"] == 1
+    assert saved.verdict == "BUY"
 
 
 async def test_a_gating_vote_blocks_the_buy(client, container, monkeypatch) -> None:
