@@ -7,9 +7,20 @@ const NAV = [
   ["/journal", "Journal", "journal"],
   ["/ledger", "Ledger", "ledger"],
   ["/lab", "Model Lab", "lab"],
+  ["/backtests", "Backtests", "backtests"],
+  ["/goal", "Goal", "goal"],
 ];
-const LATER = ["Overview", "Backtests", "Strategy Lab", "Settings"];
-const TITLES = { screener: "Screener", detail: "ETF", sip: "SIP Plan", journal: "Journal", ledger: "Ledger", lab: "Model Lab" };
+const LATER = ["Overview", "Strategy Lab", "Settings"];
+const TITLES = {
+  screener: "Screener",
+  detail: "ETF",
+  sip: "SIP Plan",
+  journal: "Journal",
+  ledger: "Ledger",
+  lab: "Model Lab",
+  backtests: "Backtests",
+  goal: "Goal",
+};
 
 export function mountShell(active) {
   const app = document.querySelector("#app");

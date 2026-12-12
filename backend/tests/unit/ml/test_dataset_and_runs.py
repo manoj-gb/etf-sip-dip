@@ -86,6 +86,17 @@ def test_dataset_hash_matches_the_labelled_rows_and_ignores_nothing_inside_them(
     assert changed.content_hash != first.content_hash
 
 
+def test_multiclass_is_part_of_the_label_spec() -> None:
+    closes = [str(100 + i) for i in range(12)]
+    binary = build_dataset({"NIFTYBEES": _bars(closes)}, spec=_SPEC, horizon=1, threshold_pct=1)
+    multi = build_dataset(
+        {"NIFTYBEES": _bars(closes)}, spec=_SPEC, horizon=1, threshold_pct=1, multiclass=True
+    )
+    assert binary.label_spec["multiclass"] is False
+    assert multi.label_spec["multiclass"] is True
+    assert multi.content_hash != binary.content_hash
+
+
 async def test_same_seed_reproduces_walk_forward_metrics(tmp_path) -> None:
     rows = []
     start = date(2021, 1, 1)

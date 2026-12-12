@@ -1,0 +1,63 @@
+"""Decision-price proxy, index extension, and a hash of the series used."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+
+
+@dataclass(frozen=True)
+class Bar:
+    day: date
+    symbol: str
+    open_paise: int
+    close_paise: int
+
+
+def decision_price(open_paise: int, close_paise: int, proxy: str, blend: Decimal) -> int:
+    if proxy == "open_close_blend":
+        value = Decimal(open_paise) + blend * Decimal(close_paise - open_paise)
+        return int(value.to_integral_value(rounding=ROUND_HALF_UP))
+    return close_paise
+
+
+def extend_bars(
+    bars: list[Bar],
+    index_closes: list[tuple[date, int]],
+    start: date,
+    enabled: bool,
+) -> tuple[list[Bar], bool]:
+    """Scale the index onto the first real close when the listing starts late."""
+    if not enabled or not bars or bars[0].day <= start:
+        return bars, False
+    earlier = [(day, price) for day, price in index_closes if start <= day < bars[0].day and price > 0]
+    if not earlier:
+        return bars, False
+    anchor_index = next((price for day, price in index_closes if day == bars[0].day and price > 0), earlier[-1][1])
+    if anchor_index <= 0:
+        return bars, False
+    anchor = Decimal(bars[0].close_paise)
+    synthetic: list[Bar] = []
+    for day, level in earlier:
+        close = int((anchor * Decimal(level) / Decimal(anchor_index)).to_integral_value(rounding=ROUND_HALF_UP))
+        synthetic.append(Bar(day, bars[0].symbol, close, max(close, 1)))
+    return synthetic + bars, True
+
+
+def series_hash(bars: list[Bar]) -> str:
+    rows = [
+        [bar.day.isoformat(), bar.symbol, bar.open_paise, bar.close_paise]
+        for bar in sorted(bars, key=lambda item: (item.day, item.symbol))
+    ]
+    raw = json.dumps(rows, separators=(",", ":"))
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def by_day(bars: list[Bar]) -> list[tuple[date, dict[str, Bar]]]:
+    grouped: dict[date, dict[str, Bar]] = {}
+    for bar in bars:
+        grouped.setdefault(bar.day, {})[bar.symbol] = bar
+    return sorted(grouped.items())

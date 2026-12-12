@@ -38,20 +38,25 @@ def build_dataset(
     spec: FeatureSpec,
     horizon: int,
     threshold_pct: float,
+    multiclass: bool = False,
+    vix: list[tuple[date, Decimal]] | None = None,
+    flows: list[tuple[date, Decimal, Decimal]] | None = None,
 ) -> Dataset:
     samples: list[Sample] = []
     for symbol in sorted(bars_by_symbol):
         ordered = sorted(bars_by_symbol[symbol], key=lambda bar: bar.trading_date)
-        feature_rows = build_features(ordered, spec=spec)
+        feature_rows = build_features(ordered, spec=spec, vix=vix, flows=flows)
         closes = [bar.close for bar in ordered]
-        labels = make_labels(closes, closes, horizon=horizon, threshold_pct=threshold_pct)
+        labels = make_labels(
+            closes, closes, horizon=horizon, threshold_pct=threshold_pct, multiclass=multiclass
+        )
         for feature_row, label in zip(feature_rows, labels, strict=True):
             if not feature_row.complete or label.up is None or label.forward_return is None:
                 continue
             features = tuple(sorted((key, value) for key, value in feature_row.values.items() if value is not None))
             samples.append(Sample(symbol, feature_row.trading_date, features, label.up, label.forward_return))
     samples.sort(key=lambda row: (row.symbol, row.as_of))
-    label_spec = {"horizon": horizon, "threshold_pct": threshold_pct}
+    label_spec = {"horizon": horizon, "threshold_pct": threshold_pct, "multiclass": multiclass}
     return Dataset(
         feature_set_version=spec.version,
         label_spec=label_spec,

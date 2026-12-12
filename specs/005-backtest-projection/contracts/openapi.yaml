@@ -8,7 +8,7 @@ paths:
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BacktestRequest'}}}}
       responses: {"202": {description: Accepted, content: {application/json: {schema: {type: object, properties: {id: {type: integer}}}}}}, "422": {description: Invalid}}
   /api/v1/backtests/{id}:
-    get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: Status, config and results per strategy}}}
+    get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}], responses: {"200": {description: "JSON export: status, config snapshot, metrics and curves. No PDF."}}}
   /api/v1/backtests/{id}/trades:
     get: {parameters: [{name: id, in: path, required: true, schema: {type: integer}}, {name: strategy, in: query, schema: {type: string}}], responses: {"200": {description: Trades}}}
   /api/v1/backtests/compare:
@@ -39,6 +39,8 @@ components:
         dip_rules: {type: object}
         broker_cost_schedule: {type: string, default: dhan}
         decision_price_proxy: {type: string, default: close_of_day}
+        index_proxy_enabled: {type: boolean, default: false, description: "Extend a short ETF history with an index proxy. Off truncates the window. Use is flagged."}
+        attribution_reference: {type: string, default: nifty50, description: "Series for attribution step 1 (plain SIP)."}
         strategies: {type: array, items: {enum: [dip_sip, daily_sip, fixed_day_sip, lump_sum, equal_weight_hold]}}
         include_ml_gating_model: {type: string, nullable: true}
         seed: {type: integer}
@@ -55,6 +57,7 @@ components:
       type: object
       properties:
         invested_inr: {type: number}
-        scenarios: {type: array, items: {type: object, properties: {cagr: {type: number}, corpus_inr: {type: number}, curve: {type: array, items: {type: object}}}}}
-        required_cagr_for_target: {type: number, nullable: true}
-        disclaimer: {type: string}
+        scenarios: {type: array, items: {type: object, properties: {cagr: {type: number}, corpus_inr: {type: number}, curve: {type: array, items: {type: object}}, after_tax: {type: object, properties: {corpus_inr: {type: number}, tax_inr: {type: number}, ltcg_inr: {type: number}, stcg_inr: {type: number}}}}}}
+        required_cagr_for_target: {type: number, nullable: true, description: "Pre-tax CAGR that hits the target."}
+        required_cagr_after_tax_for_target: {type: number, nullable: true, description: "CAGR whose after-tax corpus hits the target."}
+        disclaimer: {type: string, description: "States the decision limits of the tax estimate: no surcharge, exemption assumed unused."}

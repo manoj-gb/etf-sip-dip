@@ -15,7 +15,9 @@ from decimal import Decimal
 
 from app.domain.etf.stored import StoredBar
 
-_OPTIONAL = frozenset({"premium_to_inav", "rs_vs_index", "vix_level", "vix_change"})
+_OPTIONAL = frozenset(
+    {"premium_to_inav", "rs_vs_index", "vix_level", "vix_change", "fii_net_inr", "dii_net_inr"}
+)
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,7 @@ def build_features(
     index: list[tuple[date, Decimal]] | None = None,
     vix: list[tuple[date, Decimal]] | None = None,
     inav: list[tuple[date, Decimal | None]] | None = None,
+    flows: list[tuple[date, Decimal, Decimal]] | None = None,
 ) -> list[FeatureRow]:
     ordered = sorted(bars, key=lambda bar: bar.trading_date)
     closes = [_num(bar.close) for bar in ordered]
@@ -62,6 +65,7 @@ def build_features(
     index_by_date = _by_date(index)
     vix_by_date = _by_date(vix)
     inav_by_date = _by_date(inav)
+    flow_by_date = _flows_by_date(flows)
     rsi = _rsi_series(closes, spec.rsi_period)
     macd = _macd_hist(closes, spec.macd_fast, spec.macd_slow, spec.macd_signal)
     atr = _atr_pct(highs, lows, closes, spec.atr_period)
@@ -87,6 +91,9 @@ def build_features(
         values["rs_vs_index"] = _relative(ordered, closes, i, index_by_date, spec.relative_strength_days)
         values["vix_level"] = vix_by_date.get(bar.trading_date)
         values["vix_change"] = _change(ordered, i, vix_by_date)
+        fii, dii = flow_by_date.get(bar.trading_date, (None, None))
+        values["fii_net_inr"] = fii
+        values["dii_net_inr"] = dii
         values["day_of_year"] = float(bar.trading_date.timetuple().tm_yday)
         ready = i + 1 >= spec.min_history_days and all(
             values[key] is not None for key in values if key not in _OPTIONAL
@@ -115,6 +122,14 @@ def _by_date(points: Sequence[tuple[date, Decimal | None]] | None) -> dict[date,
     for day, value in points:
         mapped[day] = None if value is None else _num(value)
     return mapped
+
+
+def _flows_by_date(
+    points: Sequence[tuple[date, Decimal, Decimal]] | None,
+) -> dict[date, tuple[float, float]]:
+    if not points:
+        return {}
+    return {day: (_num(fii), _num(dii)) for day, fii, dii in points}
 
 
 def _drop(reference: float | None, close: float) -> float | None:

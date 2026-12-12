@@ -16,8 +16,8 @@ Sweep dip rule parameters (reference price, min drop, scope, force-deploy days, 
 **Acceptance**: Sweep results mark in-sample vs out-of-sample periods; best in-sample setting is shown with its out-of-sample score and a warning if degradation exceeds a threshold.
 
 ### User Story 3 - Goal projection (P1)
-Inputs: monthly amount, years, assumed CAGR (several scenarios), optional step-up %/year. Output: corpus curves, table, and required CAGR for a target corpus.
-**Acceptance**: **Given** Rs 20,000/month, 10 years: 12% -> about Rs 44.4 lakh; 18% -> about Rs 61.0 lakh; 25% -> about Rs 88.6 lakh; 40% -> about Rs 1.96 crore (monthly compounding at the effective monthly rate, contributions at month end). Rs 3 crore requires about 48% CAGR.
+Inputs: monthly amount, years, assumed CAGR (several scenarios), optional step-up %/year. Output: pre-tax and after-tax corpus curves, a table, and the CAGR required for a target corpus.
+**Acceptance**: **Given** Rs 20,000/month, 10 years, no step-up, contributions at month end: pre-tax corpus is 12% -> about Rs 44.4 lakh; 18% -> about Rs 61.0 lakh; 25% -> about Rs 88.6 lakh; 40% -> about Rs 1.96 crore (monthly compounding at the effective monthly rate). Rs 3 crore pre-tax requires 48.2% CAGR (48.15% before rounding). The same 12% case, redeemed in full at the horizon, is about Rs 41.9 lakh after the v1 tax estimate (research.md).
 
 ### User Story 4 - Component attribution (P2)
 Decompose backtest outperformance into: low-cost vs reference fund, small/mid-cap tilt, dip timing, and (later) leverage, using sequential benchmark ladders.
@@ -27,7 +27,7 @@ Decompose backtest outperformance into: low-cost vs reference fund, small/mid-ca
 Show historical rolling-10-year SIP XIRR distribution for the chosen ETFs/indices (min, median, max) next to the user's assumed CAGR.
 
 ### Edge Cases
-- ETF has shorter history than requested: truncated window shown prominently, or index proxy used if enabled (flagged).
+- ETF has shorter history than requested: the window is truncated and that truncation is shown. An index proxy may extend history only when `backtest.index_proxy_enabled` is on (default off). When it is used, the proxy symbol and window are stored on the run and the result is flagged.
 - Survivorship: only currently listed ETFs by default; flagged.
 - Unfilled orders in backtest: same paper fill model as 003.
 - Missing intraday data: the 15:00 decision price approximated by a configurable proxy (e.g., close, or open+X*(close-open)); flagged as approximation; results reported per proxy.
@@ -43,7 +43,12 @@ Show historical rolling-10-year SIP XIRR distribution for the chosen ETFs/indice
 - **FR-007**: Store runs (config snapshot, results) for comparison; export CSV/PDF-free JSON.
 - **FR-008**: Long runs execute as background jobs with progress.
 - **FR-009**: UI per design.md 5.8.
-- **FR-010**: Optional ML-gating replay: include walk-forward model predictions as votes to test whether gating helped (uses 004 predictions, no look-ahead).
+- **FR-010**: Optional ML-gating replay: when `include_ml_gating_model` is set, stored walk-forward predictions for that model are votes on their own `as_of` date. A later prediction cannot change an earlier day. The outcome label is not read. The run stores the gated path as `ml_gated` beside the ungated dip SIP.
+- **FR-011**: Tunable backtest values live in the `backtest` config group: degradation warning, bootstrap block length and sample count, decision-price blend, projection CAGR scenarios, rolling window, attribution reference, index-proxy switch, and tax rates, exemption, holding months and cess. Domain code reads config. Defaults are in `docs/architecture/config-reference.md`.
+- **FR-012**: A run stores the resolved cost schedule (rates and effective dates), the seed, and a `data_hash` of the price series used. The same snapshot, seed and data hash produce the same result.
+- **FR-013**: Creating a run, finishing it (`done` or `failed`), and saving a projection append an `audit_events` row (spec 001) with the config version and an inputs snapshot. Stored results are insert-only.
+- **FR-014**: Attribution step 1 is a plain SIP in a configurable reference series. The default is Nifty 50 (`backtest.attribution_reference: nifty50`).
+- **FR-015**: Projections show the pre-tax corpus and a simple after-tax corpus. The estimate assumes one full redemption at the horizon of an equity-oriented ETF (STT paid). A contribution held more than 12 months is LTCG; otherwise it is STCG. The annual exemption applies once to LTCG, then health and education cess. Surcharge is excluded. Rates and the exemption are config, not literals. The screen states these limits. The pre-tax acceptance figures stay the formula check.
 
 ### Key Entities
 Backtest run, Benchmark result, Sweep, Projection scenario, Attribution step.
@@ -52,9 +57,10 @@ Backtest run, Benchmark result, Sweep, Projection scenario, Attribution step.
 - **SC-001**: Backtest of 3 ETFs x 10 years completes in under 30 s.
 - **SC-002**: XIRR matches an independent spreadsheet calculation within 0.01 pp on the test fixtures.
 - **SC-003**: The backtest and live paper engine produce identical decisions for the same inputs (parity test).
-- **SC-004**: Every result screen states the decision-price proxy and data window used.
+- **SC-004**: Every result screen states the decision-price proxy and data window used. Projection screens also state that the after-tax figure excludes surcharge and assumes the LTCG exemption is otherwise unused.
+- **SC-005**: The 12% projection fixture matches research.md on pre-tax corpus and after-tax corpus within Rs 1.
 
 ## Assumptions
 - Free history is daily; intraday 15:00 history is unavailable for older periods.
 - Past performance does not imply future returns; the UI states this next to projections.
-- Tax impact excluded in v1 (shown as pre-tax).
+- Projections are not tax advice. v1 shows the FR-015 estimate beside the pre-tax corpus. Surcharge, other income, and any other use of the Rs 1.25 lakh LTCG exemption in that year are out of scope. The estimate assumes the exemption is otherwise unused.

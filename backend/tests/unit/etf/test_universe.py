@@ -200,7 +200,7 @@ async def test_compute_and_screen_use_decimal_metrics() -> None:
 async def test_presets_cannot_be_deleted_and_basket_weight_is_zero() -> None:
     repo = MemoryEtfRepo()
     names = [screen.name for screen in await repo.screens()]
-    assert names == ["Low-cost index", "Liquid smallcap", "Low tracking error"]
+    assert names == ["Low-cost index", "Liquid smallcap", "Liquid midcap", "Low tracking error"]
     assert await repo.delete_screen(1) == "preset"
     await repo.upsert_etfs([_etf("SMALLCAP")[0]])
     await repo.add_basket("SMALLCAP", datetime(2026, 11, 10, tzinfo=UTC))

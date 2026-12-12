@@ -194,7 +194,19 @@ def week52_position(closes: Sequence[Decimal], sessions: int) -> MetricValue:
     return MetricValue(_ratio((prices[-1] - low) / (high - low)), "ratio")
 
 
-def dip_frequency(closes: Sequence[Decimal], sessions: int) -> MetricValue:
+def dip_frequency(
+    closes: Sequence[Decimal],
+    sessions: int,
+    *,
+    method: str = "close_vs_prev_close",
+    intraday: Sequence[Decimal] | None = None,
+) -> MetricValue:
+    if method == "intraday_vs_prev_close":
+        if not intraday:
+            return MetricValue(None, "pct", "no_intraday")
+        closes = intraday
+    elif method != "close_vs_prev_close":
+        return MetricValue(None, "pct", "unsupported_dip_source")
     prices = _prices(closes)
     if sessions < 1 or len(prices) < sessions + 1:
         return _missing("pct")
@@ -215,6 +227,7 @@ def metric_snapshot(
     expense_ratio_pct: Decimal | None = None,
     risk_free_annual: Decimal,
     trading_days_per_year: int = 252,
+    dip_frequency_method: str = "close_vs_prev_close",
 ) -> dict[str, MetricValue]:
     year = trading_days_per_year
     snapshot: dict[str, MetricValue] = {
@@ -231,7 +244,7 @@ def metric_snapshot(
         "sortino": sortino(closes, year, risk_free_annual, trading_days_per_year=year),
         "max_dd": max_drawdown(closes),
         "premium_pct": premium_discount(ltp, inav),
-        "dip_freq_60d": dip_frequency(closes, 60),
+        "dip_freq_60d": dip_frequency(closes, 60, method=dip_frequency_method),
         "week52_pos": week52_position(closes, year),
         "avg_traded_value_3m": (
             average_traded_value(traded_values, 63) if traded_values is not None else _missing("inr")

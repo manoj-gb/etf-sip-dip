@@ -11,7 +11,15 @@ from app.domain.ml.drift import drift_report
 async def retrain(container) -> int:
     cfg = await container.config.effective()
     try:
-        runs = await start_run(container.universe, container.ml, cfg, models=[], kind="train", seed=None)
+        runs = await start_run(
+            container.universe,
+            container.ml,
+            cfg,
+            models=[],
+            kind="train",
+            seed=None,
+            config_dir=container.settings.config_dir,
+        )
     except RunError:
         await container.notifier.send("error", "retrain skipped: not enough labelled history")
         runs = []

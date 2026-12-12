@@ -151,6 +151,12 @@ tr.selected { background: #10182e; }
 .tabs { display: flex; gap: 4px; margin: 12px 0; }
 .tab[aria-selected="true"] { border-color: var(--accent); color: var(--heading); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.disclaimer { color: var(--muted); font-size: 12px; }
+.bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 80px; }
+.bar { display: inline-block; width: 6px; background: var(--accent); }
+.heat-row { display: flex; flex-wrap: wrap; gap: 3px; }
+.heat { width: 10px; height: 10px; background: var(--bg-raised); border-radius: 2px; }
+.heat.on { background: var(--up); }
 
 @media (max-width: 1024px) {
   .app { grid-template-columns: 1fr; }
