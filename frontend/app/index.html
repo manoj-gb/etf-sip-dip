@@ -1,9 +1,40 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-density="compact">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>INSIDER</title>
+    <script>
+      (function () {
+        try {
+          var raw = window.localStorage.getItem("insider.ui.prefs");
+          var prefs = raw ? JSON.parse(raw) : {};
+          var pref = prefs && typeof prefs.theme === "string" ? prefs.theme : "dark";
+          var resolved =
+            pref === "light"
+              ? "light"
+              : pref === "system" &&
+                  window.matchMedia &&
+                  window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          var density = prefs && prefs.density === "comfortable" ? "comfortable" : "compact";
+          document.documentElement.dataset.theme = resolved;
+          document.documentElement.dataset.density = density;
+          document.documentElement.style.colorScheme = resolved;
+        } catch (_err) {
+          document.documentElement.dataset.theme = "dark";
+          document.documentElement.dataset.density = "compact";
+          document.documentElement.style.colorScheme = "dark";
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="root"></div>

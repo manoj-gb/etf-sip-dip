@@ -1,27 +1,46 @@
+@import "./design-system/theme.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Placeholder colours only; real semantic tokens (dark and light) arrive in phase 2. */
-:root {
-  color-scheme: dark;
-  background: #050508;
-  color: #e4e4e7;
-  font-family: "DM Sans", system-ui, sans-serif;
+@layer base {
+  html,
+  body {
+    margin: 0;
+    min-height: 100%;
+    background-color: var(--color-bg-app);
+    color: var(--color-text-primary);
+    font-family:
+      "DM Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
-body {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.4;
+.tabular-nums-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
 }
-.app-placeholder {
-  padding: 24px;
-}
-.app-placeholder a {
-  color: #2962ff;
-}
-:focus-visible {
-  outline: 2px solid #2962ff;
-  outline-offset: 2px;
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
