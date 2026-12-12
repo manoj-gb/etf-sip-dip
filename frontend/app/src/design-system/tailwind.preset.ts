@@ -19,6 +19,7 @@ export const designSystemPreset: Partial<Config> = {
         },
         up: "var(--color-up)",
         down: "var(--color-down)",
+        "danger-surface": "var(--color-danger-surface)",
         accent: {
           DEFAULT: "var(--color-accent)",
           hover: "var(--color-accent-hover)",

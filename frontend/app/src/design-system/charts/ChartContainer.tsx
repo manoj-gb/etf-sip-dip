@@ -79,7 +79,7 @@ export function ChartContainer({
         ) : isEmpty ? (
           <EmptyState title="No chart data" description={emptyMessage} />
         ) : asTable ? (
-          <div className="max-h-72 overflow-auto rounded-control border border-border">
+          <div tabIndex={0} className="max-h-72 overflow-auto rounded-control border border-border">
             <table className="w-full border-collapse text-left text-table">
               <caption className="sr-only">{title} data table</caption>
               <thead>

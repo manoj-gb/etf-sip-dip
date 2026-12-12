@@ -22,7 +22,7 @@ const VARIANT_CLASSES: Record<ActionButtonVariant, string> = {
   primary: "bg-accent text-accent-fg border-transparent hover:bg-accent-surface-hover",
   secondary:
     "bg-raised text-text-primary border-border hover:border-border-strong hover:text-text-heading",
-  danger: "bg-down text-accent-fg border-transparent hover:opacity-90",
+  danger: "bg-danger-surface text-accent-fg border-transparent hover:opacity-90",
   ghost: "bg-transparent text-text-primary border-transparent hover:bg-raised",
 };
 

@@ -16,6 +16,7 @@
   --color-text-muted: #787b86;
   --color-up: #089981;
   --color-down: #f23645;
+  --color-danger-surface: #c81e2b;
   --color-accent: #2962ff;
   --color-accent-hover: #448aff;
   --color-accent-surface-hover: #1f51e0;
@@ -39,6 +40,7 @@
   --color-text-muted: #525866;
   --color-up: #05705c;
   --color-down: #c81e2b;
+  --color-danger-surface: #c81e2b;
   --color-accent: #1d4ed8;
   --color-accent-hover: #1e40af;
   --color-accent-surface-hover: #1e40af;

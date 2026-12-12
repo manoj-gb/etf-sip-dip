@@ -1,8 +1,11 @@
 import { CheckCircle2, Circle, History, ShieldAlert } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Badge,
+  buildDefaultConfigValues,
   Button,
+  CONFIG_SCHEMA_FIXTURE,
+  ConfigGroupForm,
   ConfirmDialog,
   DiffViewer,
   KeyValueList,
@@ -12,22 +15,10 @@ import {
   TabsTrigger,
   Timeline,
   useToast,
+  type ConfigValue,
+  type DiffEntry,
 } from "../../design-system";
 import { SAMPLE_CONFIG_DIFF, SAMPLE_TIMELINE_EVENTS } from "../gallery/fixtures";
-
-const CONFIG_GROUPS = [
-  "Market",
-  "SIP",
-  "Basket",
-  "Schedule",
-  "Dip rules",
-  "Execution",
-  "ML",
-  "Broker / Data",
-  "Risk",
-  "Notifications",
-  "Strategy Lab",
-] as const;
 
 const LIVE_CHECKLIST = [
   { id: "ip", label: "Static IP registered with Dhan", met: true },
@@ -37,15 +28,37 @@ const LIVE_CHECKLIST = [
 ] as const;
 
 /**
- * Settings route skeleton (US2 + US4 / design.md section 5.10).
- * Demonstrates typed-phrase confirmation for enabling live mode ("ENABLE LIVE")
- * and explicit confirmation for config rollback. Schema-driven ConfigField arrives in Phase 6 (T013).
+ * Settings page (US2 + US4 + T013 / design.md section 5.10).
+ * - Schema-driven ConfigField editor with live diff preview & discard
+ * - Typed-phrase confirmation ("ENABLE LIVE") for live mode
+ * - Explicit confirmation for config rollback
  */
 export function SettingsPage() {
   const { push } = useToast();
-  const [selectedGroup, setSelectedGroup] = useState<(typeof CONFIG_GROUPS)[number]>("SIP");
+  const [selectedGroupId, setSelectedGroupId] = useState<string>(CONFIG_SCHEMA_FIXTURE[0]!.id);
+  const [defaults] = useState<Record<string, ConfigValue>>(() =>
+    buildDefaultConfigValues(CONFIG_SCHEMA_FIXTURE),
+  );
+  const [draftValues, setDraftValues] = useState<Record<string, ConfigValue>>(() =>
+    buildDefaultConfigValues(CONFIG_SCHEMA_FIXTURE),
+  );
+  const [showDiff, setShowDiff] = useState(false);
   const [liveDialogOpen, setLiveDialogOpen] = useState(false);
   const [rollbackDialogOpen, setRollbackDialogOpen] = useState(false);
+
+  const selectedGroup =
+    CONFIG_SCHEMA_FIXTURE.find((g) => g.id === selectedGroupId) ?? CONFIG_SCHEMA_FIXTURE[0]!;
+
+  const pendingDiffs: DiffEntry[] = useMemo(() => {
+    const diffs: DiffEntry[] = [];
+    for (const [key, before] of Object.entries(defaults)) {
+      const after = draftValues[key] ?? before;
+      if (String(before) !== String(after)) {
+        diffs.push({ path: key, before: String(before), after: String(after) });
+      }
+    }
+    return diffs;
+  }, [defaults, draftValues]);
 
   return (
     <div className="space-y-6">
@@ -53,7 +66,8 @@ export function SettingsPage() {
         <div>
           <h1 className="font-display text-page font-bold text-text-heading">Settings</h1>
           <p className="mt-1 text-body text-text-muted">
-            Versioned configuration groups, live-mode readiness checklist, and audited rollbacks.
+            Schema-driven configuration groups, live-mode readiness checklist, and audited
+            rollbacks.
           </p>
         </div>
         <Badge tone="info">Config v14 · Paper default</Badge>
@@ -76,19 +90,19 @@ export function SettingsPage() {
               className="rounded-panel border border-border bg-panel p-2"
             >
               <ul className="space-y-0.5">
-                {CONFIG_GROUPS.map((group) => (
-                  <li key={group}>
+                {CONFIG_SCHEMA_FIXTURE.map((group) => (
+                  <li key={group.id}>
                     <button
                       type="button"
-                      onClick={() => setSelectedGroup(group)}
-                      aria-current={selectedGroup === group ? "true" : undefined}
+                      onClick={() => setSelectedGroupId(group.id)}
+                      aria-current={selectedGroup.id === group.id ? "true" : undefined}
                       className={`flex w-full items-center justify-between rounded-control px-3 py-1.5 text-left text-table font-medium transition-colors ${
-                        selectedGroup === group
+                        selectedGroup.id === group.id
                           ? "bg-raised text-accent-text"
                           : "text-text-primary hover:bg-raised hover:text-text-heading"
                       }`}
                     >
-                      <span>{group}</span>
+                      <span>{group.title}</span>
                     </button>
                   </li>
                 ))}
@@ -96,19 +110,68 @@ export function SettingsPage() {
             </nav>
 
             <section className="space-y-4 rounded-panel border border-border bg-panel p-4 lg:col-span-3">
-              <div className="flex items-center justify-between border-b border-border pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <h2 className="text-section font-semibold text-text-heading">
-                  {selectedGroup} Configuration
+                  {selectedGroup.title} Configuration
                 </h2>
-                <Badge tone="neutral">Schema renderer in Phase 6 (T013)</Badge>
+                <div className="flex items-center gap-2">
+                  {pendingDiffs.length > 0 && (
+                    <Badge tone="warn">{pendingDiffs.length} unsaved change(s)</Badge>
+                  )}
+                  <Badge tone="neutral">Schema-driven</Badge>
+                </div>
               </div>
-              <KeyValueList
-                items={[
-                  { label: "Active group", value: selectedGroup },
-                  { label: "Source", value: "config.yaml + PostgreSQL overrides" },
-                  { label: "Secrets policy", value: "Env-only, masked in API & audit" },
-                ]}
+
+              <ConfigGroupForm
+                group={selectedGroup}
+                values={draftValues}
+                onChange={(key, next) =>
+                  setDraftValues((prev) => ({
+                    ...prev,
+                    [key]: next,
+                  }))
+                }
               />
+
+              {pendingDiffs.length > 0 && (
+                <div className="space-y-3 border-t border-border pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setShowDiff((prev) => !prev)}
+                    >
+                      {showDiff ? "Hide diff" : "Preview diff"}
+                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setDraftValues(defaults);
+                          setShowDiff(false);
+                        }}
+                      >
+                        Discard
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() =>
+                          push({
+                            tone: "info",
+                            title: "Dry-run diff ready",
+                            description: `${pendingDiffs.length} field(s) validated against schema.`,
+                          })
+                        }
+                      >
+                        Validate changes
+                      </Button>
+                    </div>
+                  </div>
+                  {showDiff && <DiffViewer entries={pendingDiffs} />}
+                </div>
+              )}
             </section>
           </div>
         </TabsContent>

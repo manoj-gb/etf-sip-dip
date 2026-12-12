@@ -205,6 +205,7 @@ export function AsyncPlaygroundPage() {
           </div>
         ) : (
           <div
+            tabIndex={0}
             className={`overflow-x-auto transition-opacity ${isUpdating ? "opacity-60" : "opacity-100"}`}
           >
             <table className="w-full border-collapse text-left text-table">

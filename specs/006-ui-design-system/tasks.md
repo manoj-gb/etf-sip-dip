@@ -18,12 +18,12 @@
 - [x] T009 [US2] Route skeletons for all pages with locked Strategy Lab state
 
 ## Phase 5: US3 Accessibility (P2)
-- [ ] T010 [P] [US3] axe tests in Storybook/Playwright; "View as table" for charts
+- [x] T010 [P] [US3] axe tests in Storybook/Playwright; "View as table" for charts
 - [x] T011 [US3] Keyboard navigation for tables and filters
 
 ## Phase 6: US4 Safety (P2)
 - [x] T012 [US4] ConfirmDialog + typed-confirmation component; live/kill-switch persistent badges; 401 SignInDialog
 
 ## Phase 7: Polish
-- [ ] T013 Schema-driven `ConfigField` renderer (depends on 001 T010/T011 schema endpoint)
+- [x] T013 Schema-driven `ConfigField` renderer (fixture JSON schema ready; binds to `/api/v1/config/schema` once backend exposes it)
 - [ ] T014 Page implementations follow each feature's tasks (002, 003, 004, 005, 008)

@@ -76,7 +76,7 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
         <button
           type="button"
           onClick={onOpenPalette}
-          aria-label="Open command palette"
+          title="Open command palette (Ctrl+K)"
           className="inline-flex items-center gap-2 rounded-control border border-border bg-raised px-2.5 py-1 text-table text-text-muted hover:border-border-strong hover:text-text-primary"
         >
           <Search className="h-3.5 w-3.5" aria-hidden="true" />
@@ -97,7 +97,7 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
 
         <span
           className="tabular-nums-mono hidden text-label text-text-muted sm:inline"
-          aria-label="Current India Standard Time"
+          title="Current India Standard Time"
         >
           {clock}
         </span>
@@ -116,7 +116,7 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
             type="button"
             onClick={handleKillSwitchClick}
             aria-busy={killSwitchAction.isPending || undefined}
-            className="inline-flex items-center gap-1.5 rounded-control border border-down bg-down px-2.5 py-0.5 text-label font-semibold text-accent-fg hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-control border border-danger-surface bg-danger-surface px-2.5 py-0.5 text-label font-semibold text-accent-fg hover:opacity-90"
           >
             <OctagonAlert className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{killSwitchAction.isPending ? "Updating..." : "KILL SWITCH ON"}</span>
@@ -125,7 +125,7 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
           <button
             type="button"
             onClick={handleKillSwitchClick}
-            aria-label={killSwitchAction.isPending ? "Halting engine" : "Kill switch: Off"}
+            aria-label={killSwitchAction.isPending ? "Halting..." : "Kill switch: Off"}
             aria-busy={killSwitchAction.isPending || undefined}
             aria-disabled={killSwitchAction.isPending || undefined}
             title="Immediately halt new engine decisions and order actions"

@@ -78,16 +78,16 @@ const SCREENER_COLUMNS: ColumnDef<ScreenerEtfRow, unknown>[] = [
       const delta = formatSignedDelta(getValue<number>(), 2);
       return (
         <span
-          aria-label={delta.ariaLabel}
-          className={
+          className={`relative ${
             delta.direction === "up"
               ? "text-up"
               : delta.direction === "down"
                 ? "text-down"
                 : "text-text-muted"
-          }
+          }`}
         >
-          {delta.text}
+          <span aria-hidden="true">{delta.text}</span>
+          <span className="sr-only">{delta.ariaLabel}</span>
         </span>
       );
     },

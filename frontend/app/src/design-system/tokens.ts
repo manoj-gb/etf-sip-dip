@@ -30,6 +30,8 @@ export const colorTokens = {
   // Semantic market / status signals (always paired with +/- sign, arrows, or labels)
   up: { dark: "#089981", light: "#05705c" },
   down: { dark: "#f23645", light: "#c81e2b" },
+  /** High-contrast red surface for solid white-text danger buttons (>= 4.5:1 WCAG AA). */
+  dangerSurface: { dark: "#c81e2b", light: "#c81e2b" },
   accent: { dark: "#2962ff", light: "#1d4ed8" },
   accentHover: { dark: "#448aff", light: "#1e40af" },
   accentSurfaceHover: { dark: "#1f51e0", light: "#1e40af" },

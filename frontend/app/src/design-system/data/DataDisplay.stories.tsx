@@ -64,7 +64,6 @@ const COLUMNS: ColumnDef<ScreenerEtfRow, unknown>[] = [
       const delta = formatSignedDelta(getValue<number>(), 2);
       return (
         <span
-          aria-label={delta.ariaLabel}
           className={
             delta.direction === "up"
               ? "text-up"
@@ -73,7 +72,8 @@ const COLUMNS: ColumnDef<ScreenerEtfRow, unknown>[] = [
                 : "text-text-muted"
           }
         >
-          {delta.text}
+          <span aria-hidden="true">{delta.text}</span>
+          <span className="sr-only">{delta.ariaLabel}</span>
         </span>
       );
     },

@@ -12,7 +12,10 @@ export interface DiffEntry {
  */
 export function DiffViewer({ entries }: { entries: readonly DiffEntry[] }) {
   return (
-    <div className="overflow-x-auto rounded-panel border border-border bg-panel font-mono text-table">
+    <div
+      tabIndex={0}
+      className="overflow-x-auto rounded-panel border border-border bg-panel font-mono text-table"
+    >
       <div className="divide-y divide-border">
         {entries.map((entry) => {
           const changed = entry.before !== entry.after;
@@ -70,7 +73,7 @@ export function CodeBlock({ code, language = "json" }: { code: string; language?
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 font-mono text-table text-text-primary">
+      <pre tabIndex={0} className="overflow-x-auto p-3 font-mono text-table text-text-primary">
         <code>{code}</code>
       </pre>
     </div>

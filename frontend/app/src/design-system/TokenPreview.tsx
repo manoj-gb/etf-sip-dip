@@ -82,10 +82,10 @@ export function TokenPreview() {
               {formatInrCompact("14000000")}
             </p>
             <p
-              className={`tabular-nums-mono mt-1 text-table font-medium ${deltaColorClass(portfolioDelta.direction)}`}
-              aria-label={portfolioDelta.ariaLabel}
+              className={`tabular-nums-mono relative mt-1 text-table font-medium ${deltaColorClass(portfolioDelta.direction)}`}
             >
-              {portfolioDelta.text}
+              <span aria-hidden="true">{portfolioDelta.text}</span>
+              <span className="sr-only">{portfolioDelta.ariaLabel}</span>
             </p>
           </article>
 
@@ -97,10 +97,10 @@ export function TokenPreview() {
               {formatInrCompact("320000")}
             </p>
             <p
-              className={`tabular-nums-mono mt-1 text-table font-medium ${deltaColorClass(carryDelta.direction)}`}
-              aria-label={carryDelta.ariaLabel}
+              className={`tabular-nums-mono relative mt-1 text-table font-medium ${deltaColorClass(carryDelta.direction)}`}
             >
-              {carryDelta.text}
+              <span aria-hidden="true">{carryDelta.text}</span>
+              <span className="sr-only">{carryDelta.ariaLabel}</span>
             </p>
           </article>
 
@@ -157,7 +157,7 @@ export function TokenPreview() {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-panel border border-border bg-panel">
+        <div tabIndex={0} className="overflow-x-auto rounded-panel border border-border bg-panel">
           <table className="w-full border-collapse text-left text-table">
             <thead>
               <tr className="border-b border-border bg-raised text-label uppercase tracking-wide text-text-muted">
@@ -190,10 +190,10 @@ export function TokenPreview() {
                       {formatInrCompact(row.value)}
                     </td>
                     <td
-                      className={`tabular-nums-mono px-3 text-right font-medium whitespace-nowrap ${deltaColorClass(delta.direction)}`}
-                      aria-label={delta.ariaLabel}
+                      className={`tabular-nums-mono relative px-3 text-right font-medium whitespace-nowrap ${deltaColorClass(delta.direction)}`}
                     >
-                      {delta.text}
+                      <span aria-hidden="true">{delta.text}</span>
+                      <span className="sr-only">{delta.ariaLabel}</span>
                     </td>
                   </tr>
                 );

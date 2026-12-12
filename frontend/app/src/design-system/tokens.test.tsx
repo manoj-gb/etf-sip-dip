@@ -104,7 +104,7 @@ describe("design tokens", () => {
       expect(ratio).toBeGreaterThanOrEqual(12);
     });
 
-    it(`meets >= 4.5:1 contrast for accent button foreground in ${theme} theme`, () => {
+    it(`meets >= 4.5:1 contrast for accent and danger button foregrounds in ${theme} theme`, () => {
       const baseRatio = contrastRatio(
         colorTokens.accentForeground[theme],
         colorTokens.accent[theme],
@@ -113,8 +113,13 @@ describe("design tokens", () => {
         colorTokens.accentForeground[theme],
         colorTokens.accentSurfaceHover[theme],
       );
+      const dangerRatio = contrastRatio(
+        colorTokens.accentForeground[theme],
+        colorTokens.dangerSurface[theme],
+      );
       expect(baseRatio).toBeGreaterThanOrEqual(4.5);
       expect(hoverRatio).toBeGreaterThanOrEqual(4.5);
+      expect(dangerRatio).toBeGreaterThanOrEqual(4.5);
     });
 
     it(`derives chart theme for ${theme} from the single token source`, () => {

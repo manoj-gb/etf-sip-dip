@@ -57,11 +57,9 @@ export function StatCard({
             {value}
           </p>
           {parsedDelta && (
-            <p
-              aria-label={parsedDelta.ariaLabel}
-              className={`tabular-nums-mono mt-1 text-table font-medium ${deltaClass}`}
-            >
-              {parsedDelta.text}
+            <p className={`tabular-nums-mono relative mt-1 text-table font-medium ${deltaClass}`}>
+              <span aria-hidden="true">{parsedDelta.text}</span>
+              <span className="sr-only">{parsedDelta.ariaLabel}</span>
             </p>
           )}
           {subtitle && <p className="mt-1 text-label text-text-muted">{subtitle}</p>}

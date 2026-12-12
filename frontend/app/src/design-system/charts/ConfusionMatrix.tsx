@@ -27,7 +27,7 @@ export function ConfusionMatrix({ title, tp, fp, fn, tn }: ConfusionMatrixProps)
         <span className="tabular-nums-mono text-label text-text-muted">n = {total}</span>
       </div>
 
-      <div className="mt-3 overflow-x-auto">
+      <div tabIndex={0} className="mt-3 overflow-x-auto">
         <table aria-label={title} className="w-full border-collapse text-center text-table">
           <thead>
             <tr className="text-label uppercase tracking-wide text-text-muted">

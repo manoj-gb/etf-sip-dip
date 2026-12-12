@@ -266,6 +266,7 @@ export function DataTable<TData>({
       ) : (
         <div
           ref={scrollContainerRef}
+          tabIndex={0}
           style={{ maxHeight }}
           className={`overflow-auto transition-opacity ${isUpdating ? "opacity-60" : "opacity-100"}`}
         >

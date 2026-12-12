@@ -4,7 +4,7 @@ India-focused ETF SIP platform: screener, dip-aware daily SIP, audited paper led
 
 ## Status
 
-Foundation (`specs/001-foundation`) is **done**: config, audit, scheduler, paper broker, resilience, and alerts. Later specs are not built yet. The product UI is still spec 006; `frontend/` is only a placeholder.
+Foundation (`specs/001-foundation`) is **done**: config, audit, scheduler, paper broker, resilience, and alerts. The React UI Design System & App Shell (`specs/006-ui-design-system`) foundation lives in `frontend/app/` (served at `/app/`), alongside the legacy vanilla-JS pages in `frontend/src/` during the strangler migration. Page implementations follow each feature's spec (`002`–`005`).
 
 ## Stack (planned)
 

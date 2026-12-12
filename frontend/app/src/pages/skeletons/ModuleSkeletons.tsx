@@ -81,8 +81,9 @@ const SCREENER_COLS: ColumnDef<ScreenerEtfRow, unknown>[] = [
 export function OverviewPage() {
   return (
     <div className="space-y-6">
-      <div
+      <section
         aria-label="ETF ticker strip"
+        tabIndex={0}
         className="flex flex-wrap items-center gap-4 overflow-x-auto rounded-panel border border-border bg-panel px-4 py-2 text-table"
       >
         {[
@@ -108,7 +109,7 @@ export function OverviewPage() {
             </Link>
           );
         })}
-      </div>
+      </section>
 
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>

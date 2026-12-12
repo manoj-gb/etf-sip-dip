@@ -47,7 +47,6 @@ export interface PriceChartProps {
 }
 
 interface PriceChartCanvasProps {
-  title: string;
   candles: readonly CandlePoint[];
   smas: readonly SmaOverlay[];
   markers: readonly PriceMarker[];
@@ -58,7 +57,7 @@ interface PriceChartCanvasProps {
  * Isolated canvas host so toggling ChartContainer's "View as table" cleanly
  * tears down and re-initialises the lightweight-charts instance.
  */
-function PriceChartCanvas({ title, candles, smas, markers, height }: PriceChartCanvasProps) {
+function PriceChartCanvas({ candles, smas, markers, height }: PriceChartCanvasProps) {
   const { resolvedTheme } = useTheme();
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -135,15 +134,7 @@ function PriceChartCanvas({ title, candles, smas, markers, height }: PriceChartC
     };
   }, [candles, height, markers, resolvedTheme, smas]);
 
-  return (
-    <div
-      ref={hostRef}
-      data-testid="price-chart-host"
-      style={{ height }}
-      className="w-full"
-      aria-label={`${title} price chart`}
-    />
-  );
+  return <div ref={hostRef} data-testid="price-chart-host" style={{ height }} className="w-full" />;
 }
 
 /**
@@ -182,13 +173,7 @@ export function PriceChart({
       tableHeaders={["Date", "Open", "High", "Low", "Close"]}
       tableRows={tableRows}
     >
-      <PriceChartCanvas
-        title={title}
-        candles={candles}
-        smas={smas}
-        markers={markers}
-        height={height}
-      />
+      <PriceChartCanvas candles={candles} smas={smas} markers={markers} height={height} />
     </ChartContainer>
   );
 }
