@@ -5,6 +5,7 @@ import {
   CalendarClock,
   FlaskConical,
   LayoutDashboard,
+  LayoutGrid,
   Lock,
   Palette,
   ReceiptText,
@@ -54,6 +55,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     section: "primary",
   },
   { id: "settings", label: "Settings", path: "/settings", icon: Settings, section: "primary" },
+  {
+    id: "gallery",
+    label: "Gallery",
+    path: "/gallery",
+    icon: LayoutGrid,
+    section: "utility",
+  },
   {
     id: "playground",
     label: "Action Demo",

@@ -10,9 +10,9 @@
 - [x] T005 App shell: rail, top bar (mode badge, market status, kill switch, clock), routing, command palette
 
 ## Phase 3: US1 Components (P1)
-- [ ] T006 [P] [US1] Primitives (Button, Input, NumberInput, Select, Tabs, Badge, Modal, Toast, Skeleton, EmptyState, ErrorState) with stories
-- [ ] T007 [P] [US1] Data display (StatCard, DataTable w/ virtualisation + CSV, FilterBar, Timeline, Diff)
-- [ ] T008 [P] [US1] Charts (PriceChart, Sparkline, EquityCurve, Heatmap calendar, ConfusionMatrix, CalibrationCurve, Gauge)
+- [x] T006 [P] [US1] Primitives (Button, Input, NumberInput, Select, Tabs, Badge, Modal, Toast, Skeleton, EmptyState, ErrorState) with stories
+- [x] T007 [P] [US1] Data display (StatCard, DataTable w/ virtualisation + CSV, FilterBar, Timeline, Diff)
+- [x] T008 [P] [US1] Charts (PriceChart, Sparkline, EquityCurve, Heatmap calendar, ConfusionMatrix, CalibrationCurve, Gauge)
 
 ## Phase 4: US2 Navigation (P1)
 - [ ] T009 [US2] Route skeletons for all pages with locked Strategy Lab state

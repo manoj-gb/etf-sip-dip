@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import { TokenPreview } from "../design-system/TokenPreview";
+import { GalleryPage } from "../pages/gallery/GalleryPage";
 import { AsyncPlaygroundPage } from "../pages/playground/AsyncPlaygroundPage";
 import { AppShell } from "./shell/AppShell";
 
@@ -17,6 +18,7 @@ export function AppRoutes() {
     <AppShell>
       <Routes>
         <Route path="/" element={<TokenPreview />} />
+        <Route path="/gallery" element={<GalleryPage />} />
         <Route path="/playground" element={<AsyncPlaygroundPage />} />
         <Route
           path="/overview"

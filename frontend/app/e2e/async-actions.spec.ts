@@ -11,6 +11,7 @@ test.describe("Async action contract (single-flight, idempotency, freshness)", (
 
     await page.goto("/app/playground");
     await expect(page.getByText("ORD-1001")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
 
     const button = page.getByRole("button", { name: /Place paper order/i });
     const idleWidth = (await button.boundingBox())!.width;
