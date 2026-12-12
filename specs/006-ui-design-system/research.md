@@ -12,4 +12,6 @@
 | Charts | lightweight-charts for price, Recharts for metrics | ECharts (bigger) |
 | Forms | react-hook-form + zod from JSON Schema | hand-built forms |
 | Tables | TanStack Table + Virtual | AG Grid (license/size) |
-| Theme | Single dark theme, tokens abstracted | dual theme now |
+| Theme | Dark default plus light, Dark/Light/System toggle, semantic tokens with two values each (changed from dark only at owner request) | dark only |
+| Fonts | Syne for display headings only (page title, hero metric); DM Sans UI; JetBrains Mono for numbers | Syne everywhere |
+| Migration | Strangler: React app in `frontend/app/` at `/app/`, legacy pages ported later | big-bang rewrite |

@@ -33,7 +33,9 @@ Every page shares shell, tokens and number formatting.
 - **FR-005**: Schema-driven ConfigField form rendering from backend config schema (no hardcoded forms per key).
 - **FR-006**: Wireframes exist for every page in the navigation map.
 - **FR-007**: Command palette and global search.
-- **FR-008**: Dark theme only in v1.
+- **FR-008**: Dark theme is the default and the design priority; a light theme is supported with a Dark / Light / System toggle. Both meet FR-004.
+- **FR-009**: Every action that calls the backend is single-flight (repeat clicks while pending send no second request), shows a pending state, sends an idempotency key for mutations, and never presents pre-mutation data as final (updating marker, stale banner on refetch failure).
+- **FR-010**: Automated UI tests (Vitest, Storybook interaction, Playwright, axe) run in CI on every pull request.
 
 ### Key Entities
 Design token, Component, Page layout, UI state.
@@ -45,5 +47,6 @@ Design token, Component, Page layout, UI state.
 
 ## Assumptions
 - Desktop-first, usable on tablet/mobile for monitoring.
-- No light theme in v1; tokens structured to allow it later.
+- Dark default; light theme added in v1 through semantic tokens with a dark and a light value each.
+- The React app lives in `frontend/app/` and is served at `/app/`; legacy vanilla pages are ported and removed in later passes (strangler migration).
 - Charts use lightweight-charts and Recharts.

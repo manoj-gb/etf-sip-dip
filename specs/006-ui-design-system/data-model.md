@@ -3,10 +3,10 @@
 No database tables. Client-side models only.
 
 ## DesignTokens
-`color: Record<TokenName, hex>`, `font: {ui, display, mono}`, `space: number[]`, `radius: {control, panel}`, `chart: {up, down, grid, sma[]}`.
+`color: Record<TokenName, {dark: hex, light: hex}>`, `font: {ui, display, mono}`, `space: number[]`, `radius: {control, panel}`, `chart: {up, down, grid, sma[]}`.
 
 ## UiPreferences (localStorage)
-`density: compact|comfortable`, `railExpanded: bool`, `tablePrefs: Record<tableId, {columns[], sort}>`, `savedScreenDraft`.
+`theme: dark|light|system` (default dark), `density: compact|comfortable`, `railExpanded: bool`, `tablePrefs: Record<tableId, {columns[], sort}>`, `savedScreenDraft`.
 
 ## ConfigFieldSchema (from backend JSON Schema)
 `path`, `type`, `default`, `min/max`, `enum`, `description`, `group`, `unit`, `isOverridden`.

@@ -1,7 +1,7 @@
 # Tasks: UI Design System
 
 ## Phase 1: Setup
-- [ ] T001 Vite + React + TS + Tailwind + Storybook in `frontend/`
+- [x] T001 Vite + React + TS + Tailwind + Vitest + Playwright in `frontend/app/`; nginx `/app/`; CI frontend job (Storybook added in Phase 4)
 - [ ] T002 [P] `design-system/tokens.ts` and Tailwind preset from design.md section 1
 - [ ] T003 [P] `lib/format.ts` (INR grouping, lakh/crore, IST) with unit tests
 
