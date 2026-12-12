@@ -1,4 +1,4 @@
-import { Menu, OctagonAlert, Search, ShieldCheck } from "lucide-react";
+import { CircleHelp, Menu, OctagonAlert, Search, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ShellStatus } from "../../api/useShellStatus";
 import type { UseActionReturn } from "../../api/useAction";
@@ -122,20 +122,25 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
             <OctagonAlert className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{killSwitchAction.isPending ? "Updating..." : "KILL SWITCH ON"}</span>
           </button>
+        ) : !status.killSwitchKnown ? (
+          <button
+            type="button"
+            disabled
+            aria-label="Kill switch status unknown"
+            title="Kill switch status could not be loaded"
+            className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-control border border-border bg-raised px-2 py-0.5 text-label font-medium text-text-muted opacity-80"
+          >
+            <CircleHelp className="h-3.5 w-3.5" aria-hidden />
+            <span className="hidden lg:inline">Kill switch: Unknown</span>
+          </button>
         ) : (
           <div className="flex flex-col items-end gap-1">
             <button
               type="button"
               onClick={handleKillSwitchClick}
-              aria-label={
-                !status.killSwitchKnown
-                  ? "Kill switch status unknown"
-                  : killSwitchAction.isPending
-                    ? "Halting..."
-                    : "Kill switch: Off"
-              }
+              aria-label={killSwitchAction.isPending ? "Halting..." : "Kill switch: Off"}
               aria-busy={killSwitchAction.isPending || undefined}
-              aria-disabled={killSwitchAction.isPending || !status.killSwitchKnown || undefined}
+              aria-disabled={killSwitchAction.isPending || undefined}
               title="Immediately halt new engine decisions and order actions"
               className="inline-flex items-center gap-1.5 rounded-control border border-border bg-raised px-2 py-0.5 text-label font-medium text-text-primary hover:border-down hover:text-down"
             >

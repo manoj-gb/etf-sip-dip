@@ -102,7 +102,7 @@ export function useShellStatus() {
       schedule: DEFAULT_MARKET_SCHEDULE,
       source: "offline-default",
     }),
-    killSwitchKnown: query.isSuccess,
+    killSwitchKnown: query.data !== undefined,
   };
 
   return {
