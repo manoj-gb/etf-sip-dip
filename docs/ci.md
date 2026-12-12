@@ -10,8 +10,8 @@ Every pull request into `main` runs the workflow in `.github/workflows/ci.yml`. 
 | Frontend syntax | `node --check` on every file under `frontend/src`. There is no frontend build yet. |
 | Migrations | Starts Postgres 16, runs Alembic upgrade, downgrade, upgrade, then the two database tests. |
 | Docker build | Builds `backend/Dockerfile`. |
-| Secret and dependency scan | gitleaks on the git history, then `pip-audit` on the installed packages. |
-| Conventional commits | Each commit on the pull request must look like `feat: ...`, `fix: ...`, `docs: ...`, `test: ...`, `chore: ...`, `refactor: ...`, `ci: ...`, `perf: ...`, or `build: ...`. |
+| Secret and dependency scan | gitleaks on the git history, then `pip-audit` on the installed packages. The workflow grants `pull-requests: read` so gitleaks can list the pull request commits. |
+| Conventional commits | Each commit on the pull request must look like `feat: ...`, `fix: ...`, `docs: ...`, `test: ...`, `chore: ...`, `refactor: ...`, `ci: ...`, `perf: ...`, or `build: ...`. GitHub's temporary `Merge <sha> into <sha>` commit is ignored. |
 
 mypy is not a required check yet. `mypy app` currently reports errors, so making it required would block every pull request. Add it after those errors are fixed.
 
@@ -37,7 +37,7 @@ Do this after the first pull request has run, so the check names exist.
 8. Disable force pushes and deletions on `main`.
 9. Save.
 
-The current branch `003-sip-dip-engine-paper-ledger` already has a commit whose subject is not a conventional commit. Rename that history only if you choose to; otherwise the first pull request from that branch will fail the Conventional commits job. New commits should use the conventional form.
+Pull request #1 still has two commit subjects that are not conventional commits. The check keeps failing until those subjects are rewritten. New commits should use the conventional form.
 
 ## Run the same checks locally
 

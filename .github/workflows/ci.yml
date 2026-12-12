@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -125,10 +126,14 @@ jobs:
           set -e
           bad=0
           pattern='^(feat|fix|docs|test|chore|refactor|ci|perf|build)(\([a-z0-9._-]+\))?: .+'
+          merge='^Merge [0-9a-f]{40} into [0-9a-f]{40}$'
           while IFS= read -r subject; do
+            if [[ "$subject" =~ $merge ]]; then
+              continue
+            fi
             if [[ ! "$subject" =~ $pattern ]]; then
               echo "Commit subject is not a conventional commit: $subject"
               bad=1
             fi
-          done < <(git log --format='%s' "origin/${{ github.base_ref }}..HEAD")
+          done < <(git log --format='%s' "${{ github.event.pull_request.base.sha }}..HEAD")
           exit "$bad"
