@@ -8,7 +8,7 @@ from decimal import Decimal
 from app.domain.costs.charges import charges
 from app.domain.money import inr_to_paise, paise_to_inr
 from app.domain.sip.carry import POOL
-from app.domain.sip.state import DayInput, Leg, Rules, Tier
+from app.domain.sip.state import DayInput, Leg, Rules, Tier, Vote
 
 
 def rules_from(cfg: object, index_drop: Decimal | None) -> Rules:
@@ -90,7 +90,16 @@ def empty_carry_key(scope: str, symbol: str) -> str:
     return symbol if scope == "per_etf" else POOL
 
 
-async def build_day_input(container: object, plan, today: date, cfg, *, force: bool, manual_skip: bool) -> DayInput:
+async def build_day_input(
+    container: object,
+    plan,
+    today: date,
+    cfg,
+    *,
+    force: bool,
+    manual_skip: bool,
+    votes: tuple[Vote, ...] = (),
+) -> DayInput:
     calendar = await container.calendar.snapshot()
     trading_days = calendar.trading_days_in_month(today.year, today.month)
     remaining = len([day for day in trading_days if day >= today])
@@ -143,6 +152,7 @@ async def build_day_input(container: object, plan, today: date, cfg, *, force: b
         accrued,
         remaining,
         rules_from(cfg, index_drop),
+        votes=votes,
         force=force,
         manual_skip=manual_skip,
     )

@@ -65,6 +65,8 @@ class Container:
     universe: object | None = None
     sip: object | None = None
     market: object | None = None
+    ml: object | None = None
+    jev: object | None = None
 
     async def ping(self) -> bool:
         if self.engine is None:
@@ -143,6 +145,7 @@ def build_container(
             settings.discord_webhook_url,
             settings.smtp_password,
             settings.app_secret_key,
+            settings.typesafe_api_key,
         ],
     )
     config_repo, audit_repo, job_repo, provider_repo, secret_repo, login_repo, engine, factory = _repos(settings)
@@ -208,6 +211,17 @@ def build_container(
         from app.adapters.db.sip_repo import PgSipRepo
 
         sip = PgSipRepo(factory)
+    from app.adapters.memory.ml import MemoryMlRepo
+    from app.adapters.ml.jev import JevService
+
+    ml = MemoryMlRepo()
+    jev = JevService(
+        api_key=settings.typesafe_api_key,
+        config=config,
+        repo=ml,
+        clock=clock,
+        notifier=notifier,
+    )
     container = Container(
         settings=settings,
         clock=clock,
@@ -228,6 +242,8 @@ def build_container(
         universe=universe,
         sip=sip,
         market=FakeMarketData({}),
+        ml=ml,
+        jev=jev,
     )
     from app.application.sip.replay import register_replay
 

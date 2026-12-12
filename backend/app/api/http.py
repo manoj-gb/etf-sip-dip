@@ -299,11 +299,13 @@ async def run_named_job(name: str, request: Request, _user: dict = Depends(requi
     async def handler(_ctx: object) -> None:
         from app.application.calendar_jobs import run_scheduled as run_calendar
         from app.application.etf.jobs import run_scheduled as run_etf
+        from app.application.ml.jobs import run_scheduled as run_ml
         from app.application.sip.jobs import run_scheduled as run_sip
 
         await run_calendar(container, name)
         await run_etf(container, name)
         await run_sip(container, name)
+        await run_ml(container, name)
 
     try:
         result = await run_job(
@@ -487,11 +489,13 @@ async def touch_session(request: Request, call_next):
 
 def include_routes(app) -> None:
     from app.api.etf import router as etf_router
+    from app.api.ml import router as ml_router
     from app.api.sip import router as sip_router
 
     app.include_router(router, prefix="/api/v1")
     app.include_router(etf_router, prefix="/api/v1")
     app.include_router(sip_router, prefix="/api/v1")
+    app.include_router(ml_router, prefix="/api/v1")
     app.middleware("http")(touch_session)
     app.middleware("http")(rate_limit_middleware)
     app.middleware("http")(correlation_middleware)

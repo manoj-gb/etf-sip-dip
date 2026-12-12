@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = ""
     smtp_to: str = ""
+    typesafe_api_key: str = ""
 
 
 @lru_cache

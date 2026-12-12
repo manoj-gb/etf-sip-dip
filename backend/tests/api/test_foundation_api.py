@@ -107,6 +107,7 @@ async def test_openapi_groups_the_routes(client) -> None:
         "ETF screener",
         "Saved screens",
         "SIP",
+        "Model lab",
     ]
     assert spec["paths"]["/api/v1/auth/login"]["post"]["tags"] == ["Auth"]
     screen = spec["paths"]["/api/v1/etfs"]["post"]

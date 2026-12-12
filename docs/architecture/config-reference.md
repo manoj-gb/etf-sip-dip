@@ -93,9 +93,46 @@ Plan symbols and weights live on `sip_plans` / `plan_allocations`. The screener 
 | gate_vote_rule | majority | `any`, `majority`, `all` among gating models |
 | promotion_min_days / min_samples | 60 / 100 | |
 | promotion_metric | f1 | Compared against baselines |
-| jev_model | jev-1.13.0 | Pinned |
-| jev_daily_call_budget | 50 | |
+| promotion_max_calibration_gap | 0.1 | Largest bin gap allowed before promotion is refused |
+| explain_top_n | 8 | Features listed for one prediction |
+| explain_method | auto | `auto` uses SHAP for trees when installed, otherwise permutation |
+| psi_bins | 10 | Bins in the population stability comparison |
+| psi_alert | 0.25 | Flag a feature when PSI is above this |
+| psi_recent_days / psi_reference_days | 30 / 90 | Recent window and the window before it |
+| jev_model | jev-1.13.0 | Pinned System One model. A mismatch abstains |
+| jev_daily_call_budget | 50 | Calls allowed on one trading day |
+| jev_min_confidence | 0.2 | Lower confidence abstains |
+| jev_base_url | https://api.typesafe.ai | System One API root |
+| jev_inr_per_million_input_tokens | 0 | Input-token price used for the usage cost |
+| ratelimit.providers.jev | 2/s, burst 10 | Outbound Jev calls |
 | train_lookback_years | 8 | |
+| calibration_bins | 10 | Reliability diagram bins |
+| bootstrap_samples | 1000 | Decision-value interval resamples |
+| bootstrap_seed | 42 | Seed for that interval |
+| min_history_days | 200 | Rows before a feature vector counts as complete |
+| test_days | 60 | Walk-forward test window |
+| embargo_days | 5 | Gap between train and test, so a label cannot see a test price |
+| min_train_days | 252 | Labelled days before the first test window |
+| calibration_days | 20 | Train-fold tail used to calibrate the ensemble |
+| probability_threshold | 0.5 | Predicted up when probability is at least this |
+| logreg_c | 1.0 | Inverse regularisation for logistic regression |
+| learning_rate | 0.1 | |
+| n_estimators | 50 | Boosting rounds |
+| max_depth | 3 | |
+| depth_grid | [3] | Depths scored by validation Brier inside the train fold |
+| ensemble_weights | 0.25 each of logreg, hgb, xgb, lgbm | |
+| artifact_dir | data/models | Content-addressed model files |
+| features.feature_set_version | v1 | |
+| features.return_days | [1, 3, 5, 10, 20] | |
+| features.rsi_period | 14 | |
+| features.macd_fast / macd_slow / macd_signal | 12 / 26 / 9 | |
+| features.bollinger_period / bollinger_std | 20 / 2 | |
+| features.atr_period | 14 | |
+| features.sma_windows | [10, 50, 200] | |
+| features.week52_days | 252 | |
+| features.vol_windows | [10, 20] | |
+| features.volume_z_window | 20 | |
+| features.relative_strength_days | 20 | |
 
 ## broker / data
 | Key | Default | Meaning |

@@ -174,12 +174,78 @@ ml:
   promotion_min_samples: 100
   # Metric that must beat the baselines. f1 is the default.
   promotion_metric: f1
-  # Pinned Jev model name.
+  # Largest allowed gap between predicted and actual rates in a calibration bin.
+  promotion_max_calibration_gap: 0.1
+  # How many features an explanation lists.
+  explain_top_n: 8
+  # auto uses SHAP for trees when it is installed, and permutation otherwise.
+  explain_method: auto
+  # Bins in the population stability comparison.
+  psi_bins: 10
+  # Flag a feature when its PSI is above this.
+  psi_alert: 0.25
+  # Recent window, in calendar days, compared with the window before it.
+  psi_recent_days: 30
+  psi_reference_days: 90
+  # Pinned Jev model name. A different served name abstains and sends an alert.
   jev_model: jev-1.13.0
   # Maximum Jev API calls in one day.
   jev_daily_call_budget: 50
+  # Answers below this confidence abstain.
+  jev_min_confidence: 0.2
+  # System One API root.
+  jev_base_url: https://api.typesafe.ai
+  # Rupees per million input tokens. 0 until a price is set.
+  jev_inr_per_million_input_tokens: 0
   # Years of history used for training.
   train_lookback_years: 8
+  # Bins in the reliability diagram.
+  calibration_bins: 10
+  # Resamples for the decision-value interval.
+  bootstrap_samples: 1000
+  # Seed for that interval, so a rerun matches.
+  bootstrap_seed: 42
+  # Bars required before a feature row is complete.
+  min_history_days: 200
+  # Trading days in each walk-forward test window.
+  test_days: 60
+  # Trading days left between the last training date and the test window, matching the label horizon.
+  embargo_days: 5
+  # Labelled days required before the first test window.
+  min_train_days: 252
+  # Tail of a training fold held out to calibrate the ensemble.
+  calibration_days: 20
+  # A probability at or above this is labelled up.
+  probability_threshold: 0.5
+  # Inverse of logistic regression regularisation. Larger fits the training rows more closely.
+  logreg_c: 1.0
+  learning_rate: 0.1
+  n_estimators: 50
+  max_depth: 3
+  # Depths tried inside a training fold. One value skips the search.
+  depth_grid: [3]
+  ensemble_weights:
+    logreg: 0.25
+    hgb: 0.25
+    xgb: 0.25
+    lgbm: 0.25
+  # Directory for content-addressed model files. Relative to the process working directory.
+  artifact_dir: data/models
+  features:
+    feature_set_version: v1
+    return_days: [1, 3, 5, 10, 20]
+    rsi_period: 14
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+    bollinger_period: 20
+    bollinger_std: 2.0
+    atr_period: 14
+    sma_windows: [10, 50, 200]
+    week52_days: 252
+    vol_windows: [10, 20]
+    volume_z_window: 20
+    relative_strength_days: 20
 
 broker:
   # paper, dhan, kite, or groww. paper is the only one that places orders here.
@@ -256,6 +322,7 @@ notifications:
     - fill
     - error
     - model_promotion
+    - model_drift
     - config_change
   # Null sends any time. Otherwise {start, end} in HH:MM, quiet inside that window.
   quiet_hours: null
@@ -321,6 +388,9 @@ ratelimit:
     nse_eod:
       per_sec: 1
       burst: 1
+    jev:
+      per_sec: 2
+      burst: 10
     paper:
       per_sec: 20
       burst: 20

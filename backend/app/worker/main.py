@@ -18,11 +18,13 @@ async def _execute(container: object, name: str) -> str:
     async def handler(_ctx: object) -> None:
         from app.application.calendar_jobs import run_scheduled as run_calendar
         from app.application.etf.jobs import run_scheduled as run_etf
+        from app.application.ml.jobs import run_scheduled as run_ml
         from app.application.sip.jobs import run_scheduled as run_sip
 
         await run_calendar(container, name)
         await run_etf(container, name)
         await run_sip(container, name)
+        await run_ml(container, name)
 
     return await run_job(
         name,

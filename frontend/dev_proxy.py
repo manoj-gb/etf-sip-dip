@@ -28,6 +28,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.path = "/pages/journal/index.html"
         elif self.path == "/ledger" or self.path.startswith("/ledger?"):
             self.path = "/pages/ledger/index.html"
+        elif self.path == "/lab" or self.path.startswith("/lab?"):
+            self.path = "/pages/model-lab/index.html"
         super().do_GET()
 
     def do_POST(self):
