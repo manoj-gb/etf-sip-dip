@@ -97,6 +97,21 @@ describe("AppShell", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/stale/i);
   });
 
+  it("does not claim PAPER or kill switch off when shell status failed to load", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response("upstream unavailable", { status: 500 })),
+    );
+
+    renderShell();
+
+    expect(await screen.findByText(/Data may be stale/i)).toBeInTheDocument();
+    expect(screen.getByTestId("mode-badge")).toHaveTextContent("UNKNOWN");
+    expect(screen.getByRole("button", { name: /Kill switch status unknown/i })).toBeInTheDocument();
+    expect(screen.queryByText("PAPER")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Kill switch: Off/i })).not.toBeInTheDocument();
+  });
+
   it("opens command palette on Ctrl+K, filters commands, and closes on Escape", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(

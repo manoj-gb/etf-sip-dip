@@ -109,6 +109,13 @@ async def test_viewer_is_read_only(client) -> None:
     )
     assert denied.status_code == 403
     assert (await client.get("/api/v1/config")).status_code == 200
+    demo_denied = await client.post(
+        "/api/v1/orders/demo",
+        json={"symbol": "DEMOETF", "amount_inr": "1500"},
+        headers={"Idempotency-Key": "viewer-demo-idem"},
+    )
+    assert demo_denied.status_code == 403
+    assert (await client.get("/api/v1/orders/demo")).status_code == 200
 
 
 async def test_openapi_groups_the_routes(client) -> None:

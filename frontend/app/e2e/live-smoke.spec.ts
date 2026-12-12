@@ -20,7 +20,7 @@ test.describe("Full-stack live smoke @live", () => {
       await expect(signInHeading).not.toBeVisible();
     }
 
-    await expect(page.getByTestId("mode-badge")).toHaveText(/PAPER|LIVE/);
+    await expect(page.getByTestId("mode-badge")).toHaveText(/PAPER|LIVE|UNKNOWN/);
     await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
   });
 });

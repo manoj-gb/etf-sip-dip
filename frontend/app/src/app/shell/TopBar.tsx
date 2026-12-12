@@ -37,9 +37,16 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
     return () => clearInterval(id);
   }, []);
 
-  const isLive = status.mode === "live";
+  const statusKnown = status.killSwitchKnown;
+  const isLive = statusKnown && status.mode === "live";
   const marketChip = MARKET_CHIP[status.marketStatus];
-  const killSwitchOn = status.killSwitchKnown && status.killSwitch;
+  const killSwitchOn = statusKnown && status.killSwitch;
+  const modeLabel = !statusKnown ? "UNKNOWN" : isLive ? "LIVE" : "PAPER";
+  const modeToneClass = !statusKnown
+    ? "border-border bg-raised text-text-muted"
+    : isLive
+      ? "border-warn bg-raised text-warn"
+      : "border-info/50 bg-raised text-info";
 
   const handleKillSwitchClick = () => {
     if (killSwitchAction.isPending) return;
@@ -105,11 +112,9 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
 
         <span
           data-testid="mode-badge"
-          className={`inline-flex items-center rounded-control border px-2 py-0.5 text-label font-semibold uppercase tracking-wide ${
-            isLive ? "border-warn bg-raised text-warn" : "border-info/50 bg-raised text-info"
-          }`}
+          className={`inline-flex items-center rounded-control border px-2 py-0.5 text-label font-semibold uppercase tracking-wide ${modeToneClass}`}
         >
-          {isLive ? "LIVE" : "PAPER"}
+          {modeLabel}
         </span>
 
         {killSwitchOn ? (
@@ -212,9 +217,8 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
         onRetry={() => void killSwitchAction.retry()}
       >
         <p>
-          Current execution mode is{" "}
-          <strong className="text-text-heading">{isLive ? "LIVE" : "PAPER"}</strong>. Confirm only
-          after verifying market feed health and open positions.
+          Current execution mode is <strong className="text-text-heading">{modeLabel}</strong>.
+          Confirm only after verifying market feed health and open positions.
         </p>
       </ConfirmDialog>
     </header>

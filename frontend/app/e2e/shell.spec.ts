@@ -53,6 +53,8 @@ test.describe("App shell, navigation, command palette, and global status", () =>
     await page.goto("/app/");
 
     await expect(page.getByText(/Data may be stale/i)).toBeVisible();
+    await expect(page.getByTestId("mode-badge")).toHaveText("UNKNOWN");
+    await expect(page.getByRole("button", { name: /Kill switch status unknown/i })).toBeVisible();
 
     mock.state.failShellStatus = false;
     await page.locator('[role="status"]').getByRole("button", { name: "Retry" }).click();

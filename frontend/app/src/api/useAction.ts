@@ -97,7 +97,7 @@ export function useAction<TInput = void, TResult = unknown>(
   }, []);
 
   const run = useCallback(
-    async (input: TInput, _isRetry: boolean): Promise<TResult | undefined> => {
+    async (input: TInput): Promise<TResult | undefined> => {
       if (localLockRef.current || inFlightKeys.has(actionKey)) {
         return undefined;
       }
@@ -170,8 +170,8 @@ export function useAction<TInput = void, TResult = unknown>(
     [actionKey, queryClient, slowThresholdMs],
   );
 
-  const execute = useCallback((input: TInput) => run(input, false), [run]);
-  const retry = useCallback(() => run(lastInputRef.current as TInput, true), [run]);
+  const execute = useCallback((input: TInput) => run(input), [run]);
+  const retry = useCallback(() => run(lastInputRef.current as TInput), [run]);
   const reset = useCallback(() => {
     if (localLockRef.current) return;
     pendingKeyRef.current = null;
