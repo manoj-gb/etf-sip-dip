@@ -80,11 +80,10 @@ async def evaluate_plan(
         )
         return await _keep(container, decision, persist, cfg)
     forecasts: list[dict] = []
-    if persist:
-        try:
-            forecasts = await predict_for_decision(container, plan, None, trading_date=today)
-        except Exception:
-            await container.notifier.send("error", "shadow predictions failed")
+    try:
+        forecasts = await predict_for_decision(container, plan, None, trading_date=today)
+    except Exception:
+        await container.notifier.send("error", "shadow predictions failed")
     day = await build_day_input(
         container,
         plan,

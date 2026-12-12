@@ -27,7 +27,7 @@ async def explain_prediction(container, prediction_id: int) -> dict:
             "state": features,
             "probabilities": probabilities,
         }
-    blob = _blob(container, row["model"])
+    blob = _blob(container, row)
     if blob is None:
         return {
             "model": row["model"],
@@ -59,8 +59,9 @@ async def explain_prediction(container, prediction_id: int) -> dict:
     }
 
 
-def _blob(container, key: str) -> dict | None:
-    path = container.ml.latest_artifact(key)
+def _blob(container, row: dict) -> dict | None:
+    remembered = (row.get("meta") or {}).get("artifact_path")
+    path = remembered or container.ml.latest_artifact(row["model"])
     if not path or not Path(path).is_file():
         return None
     loaded = joblib.load(path)

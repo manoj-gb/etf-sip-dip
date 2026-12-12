@@ -1,6 +1,6 @@
 """Outcomes are labelled once the horizon has passed, then live metrics move."""
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from app.application.ml.jobs import run_scheduled
@@ -90,3 +90,54 @@ async def test_horizon_labels_and_rolling_windows(client, container) -> None:
         params={"metric": "nope"},
     )
     assert unknown.status_code == 422
+
+
+async def test_a_flat_call_is_wrong_when_the_price_falls(container) -> None:
+    await container.universe.upsert_bars(_span())
+    container.ml.save_prediction(_prediction("jev", "2026-11-01", "flat", 0.2))
+
+    assert await run_scheduled(container, "outcome_labelling") == 1
+
+    resolved = container.ml.list_predictions(model="jev")[0]
+    assert resolved["outcome"]["actual_up"] is False
+    assert resolved["outcome"]["correct"] is False
+    published = container.ml.leaderboard("live_all")
+    assert published[0]["model"] == "jev"
+    assert published[0]["n"] == 0
+
+
+async def test_a_quiet_day_drops_rows_that_aged_out_of_the_window(container, clock) -> None:
+    await container.universe.upsert_bars(_span())
+    container.ml.save_prediction(_prediction("baseline_always", "2026-11-01", "down", 0.2))
+
+    assert await run_scheduled(container, "outcome_labelling") == 1
+    assert container.ml.leaderboard("live_30d")[0]["n"] == 1
+
+    clock.set(datetime(2026, 12, 20, 9, 0, tzinfo=UTC))
+    assert await run_scheduled(container, "outcome_labelling") == 0
+    assert container.ml.leaderboard("live_30d")[0]["n"] == 0
+    assert container.ml.leaderboard("live_all")[0]["n"] == 1
+
+
+async def test_live_metrics_use_the_current_mode(container) -> None:
+    await container.universe.upsert_bars(_span())
+    container.ml.save_prediction(_prediction("baseline_always", "2026-11-01", "down", 0.2))
+    await container.config.save(
+        {"ml": {"mode_per_model": {"baseline_always": "gating"}}},
+        actor="test",
+        reason="promote",
+    )
+
+    assert await run_scheduled(container, "outcome_labelling") == 1
+
+    assert container.ml.leaderboard("live_all")[0]["mode"] == "gating"
+
+
+def _span() -> list[StoredBar]:
+    start = date(2026, 11, 1)
+    bars = []
+    for offset in range(10):
+        trading_date = start + timedelta(days=offset)
+        close = "90" if trading_date == date(2026, 11, 6) else "100"
+        bars.append(_bar("SMALLCAP", trading_date, close))
+    return bars

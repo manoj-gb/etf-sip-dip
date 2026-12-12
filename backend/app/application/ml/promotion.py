@@ -93,7 +93,7 @@ def _series(container, key: str, metric: str, bins: int) -> Series:
     rows = [
         row
         for row in container.ml.list_predictions(model=key, resolved=True)
-        if row["label"] != "abstain" and row["p_up"] is not None and row["outcome"] is not None
+        if row["label"] in {"up", "down"} and row["p_up"] is not None and row["outcome"] is not None
     ]
     if not rows:
         return Series(0, 0, None, None)

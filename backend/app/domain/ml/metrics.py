@@ -64,7 +64,7 @@ def compute_metrics(
 ) -> MetricSet:
     if not len(y_true) == len(p_up) == len(predicted) == len(forward_returns):
         raise ValueError("metric inputs must be the same length")
-    kept = [i for i, label in enumerate(predicted) if label != "abstain"]
+    kept = [i for i, label in enumerate(predicted) if label in {"up", "down"}]
     value, interval = _decision_value(predicted, forward_returns, baseline_returns, bootstrap_samples, rng)
     if not kept:
         return MetricSet(0, None, None, None, None, None, None, None, None, None, None, (), None, None, "all_abstain")

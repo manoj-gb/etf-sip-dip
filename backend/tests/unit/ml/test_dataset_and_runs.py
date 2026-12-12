@@ -126,6 +126,14 @@ async def test_same_seed_reproduces_walk_forward_metrics(tmp_path) -> None:
     assert first["hgb"].folds[0].n_train >= 20
 
 
+def test_a_walk_forward_artifact_does_not_replace_the_trained_model(container) -> None:
+    container.ml.save_run({"model": "hgb", "kind": "train", "artifact_path": "train.joblib"})
+    container.ml.save_run({"model": "hgb", "kind": "walk_forward", "artifact_path": "fold.joblib"})
+    assert container.ml.latest_artifact("hgb") == "train.joblib"
+    container.ml.save_run({"model": "logreg", "kind": "walk_forward", "artifact_path": "only-fold.joblib"})
+    assert container.ml.latest_artifact("logreg") is None
+
+
 def test_artifact_bytes_are_addressed_by_their_hash(tmp_path) -> None:
     path, digest = write_artifact(tmp_path, b"model-bytes")
     assert path.name == f"{digest}.joblib"

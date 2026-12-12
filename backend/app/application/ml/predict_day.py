@@ -27,7 +27,7 @@ async def predict_for_decision(container, plan, decision, *, trading_date: date 
         mode = cfg.ml.mode_per_model.get(key, "shadow")
         if mode == "off":
             continue
-        model = _model(container, cfg, key)
+        model, artifact_path = _model(container, cfg, key)
         for symbol in symbols:
             features, reason = await _features(container, cfg, symbol, today)
             if reason is not None or model is None:
@@ -42,6 +42,9 @@ async def predict_for_decision(container, plan, decision, *, trading_date: date 
                 prediction = await model.predict(features)
                 if prediction.abstain and "reason" not in prediction.meta:
                     prediction = replace(prediction, meta={**prediction.meta, "reason": "incomplete"})
+            meta = dict(prediction.meta)
+            if artifact_path and not prediction.abstain:
+                meta["artifact_path"] = artifact_path
             row = {
                 "model": key,
                 "mode": mode,
@@ -53,7 +56,7 @@ async def predict_for_decision(container, plan, decision, *, trading_date: date 
                 "label": prediction.label,
                 "confidence": prediction.confidence,
                 "features": {name: value for name, value in features.items() if name != "complete"},
-                "meta": prediction.meta,
+                "meta": meta,
                 "created_at": container.clock.now_utc().isoformat(),
             }
             stored.append(row if decision is None else container.ml.save_prediction(row))
@@ -71,15 +74,15 @@ def votes_from(rows: list[dict]) -> tuple[Vote, ...]:
 
 def _model(container, cfg, key: str):
     if key == "jev":
-        return container.jev
+        return container.jev, None
     if key == "baseline_always":
-        return AlwaysBuyBaseline()
+        return AlwaysBuyBaseline(), None
     if key == "baseline_dip":
-        return RuleDipBaseline(cfg.dip_rules.min_drop_pct)
+        return RuleDipBaseline(cfg.dip_rules.min_drop_pct), None
     path = container.ml.latest_artifact(key)
     if not path or not Path(path).is_file():
-        return None
-    return SavedModel(joblib.load(path))
+        return None, None
+    return SavedModel(joblib.load(path)), path
 
 
 async def _features(container, cfg, symbol: str, today: date) -> tuple[dict, str | None]:

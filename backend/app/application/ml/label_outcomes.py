@@ -25,7 +25,7 @@ async def label_outcomes(container) -> int:
             continue
         container.ml.save_outcome(prediction["id"], outcome)
         labelled += 1
-    if labelled:
+    if labelled or _resolved(container):
         _publish(container, cfg, today)
     return labelled
 
@@ -48,16 +48,25 @@ async def _outcome(container, prediction: dict, today: date, threshold: Decimal)
     if buy == 0:
         return None
     forward = end.close / buy - 1
-    actual_up = forward > threshold
-    correct = None if prediction["label"] == "abstain" else (prediction["label"] == "up") == actual_up
+    if forward > threshold:
+        actual = "up"
+    elif forward < -threshold:
+        actual = "down"
+    else:
+        actual = "flat"
+    correct = None if prediction["label"] == "abstain" else prediction["label"] == actual
     return {
         "resolved_on": today.isoformat(),
         "buy_price_paise": inr_to_paise(buy),
         "end_price_paise": inr_to_paise(end.close),
         "forward_return": format(forward, "f"),
-        "actual_up": actual_up,
+        "actual_up": actual == "up",
         "correct": correct,
     }
+
+
+def _resolved(container) -> bool:
+    return any(row["outcome"] is not None for row in container.ml.list_predictions())
 
 
 def _publish(container, cfg, today: date) -> None:
@@ -65,7 +74,7 @@ def _publish(container, cfg, today: date) -> None:
     models = sorted({row["model"] for row in rows})
     rng = np.random.default_rng(cfg.ml.bootstrap_seed)
     for model in models:
-        mode = next(row["mode"] for row in rows if row["model"] == model)
+        mode = cfg.ml.mode_per_model.get(model, "shadow")
         owned = [row for row in rows if row["model"] == model]
         for scope, window in _WINDOWS:
             chosen = [

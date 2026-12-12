@@ -1,11 +1,16 @@
 """Explain shows feature contributions for a saved model and the Jev state for Jev."""
 
+import io
 from datetime import date, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
+
+import joblib
 
 from app.adapters.ml.artifacts import write_artifact
 from app.adapters.ml.tabular import HgbModel
 from app.application.ml.jobs import run_scheduled
+from app.application.ml.predict_day import predict_for_decision
 from app.domain.ml.dataset import Sample
 from app.domain.ml.train_spec import TrainSpec
 
@@ -32,6 +37,15 @@ def _fit(tmp_path) -> str:
     model = HgbModel(spec)
     model.fit(rows)
     path, _digest = write_artifact(tmp_path, model.artifact_payload or b"")
+    return str(path)
+
+
+def _stamped(tmp_path, source: str, marker: str) -> str:
+    blob = joblib.load(source)
+    blob["marker"] = marker
+    buffer = io.BytesIO()
+    joblib.dump(blob, buffer)
+    path, _digest = write_artifact(tmp_path, buffer.getvalue())
     return str(path)
 
 
@@ -114,6 +128,69 @@ async def test_explain_ranks_the_trained_feature_and_shows_jev_state(client, con
     assert state.json()["probabilities"]["up"] == 0.7
     missing = await client.get("/api/v1/ml/predictions/999/explain")
     assert missing.status_code == 404
+
+
+async def test_explain_uses_the_artifact_that_made_the_prediction(client, container, tmp_path, monkeypatch) -> None:
+    await _login(client)
+    await container.config.save(
+        {"ml": {"explain_method": "permutation", "explain_top_n": 1}},
+        actor="test",
+        reason="explain",
+    )
+    original = _fit(tmp_path)
+    newer = _stamped(tmp_path, original, "retrained")
+    container.ml.save_run(
+        {"model": "hgb", "kind": "train", "artifact_path": newer, "artifact_hash": "newer", "status": "succeeded"}
+    )
+    target = container.ml.save_prediction(
+        {
+            "model": "hgb",
+            "mode": "shadow",
+            "symbol": "ETF",
+            "decision_id": None,
+            "as_of": "2026-11-10",
+            "horizon_days": 5,
+            "p_up": 0.9,
+            "label": "up",
+            "confidence": 0.9,
+            "features": {"signal": 1.0, "noise": 0.0},
+            "meta": {"artifact_path": original},
+            "created_at": "2026-11-10T09:00:00+00:00",
+        }
+    )
+    loaded: list[str] = []
+    real_load = joblib.load
+
+    def spy(path, *args, **kwargs):
+        loaded.append(str(path))
+        return real_load(path, *args, **kwargs)
+
+    monkeypatch.setattr("app.application.ml.explain.joblib.load", spy)
+
+    explained = await client.get(f"/api/v1/ml/predictions/{target['id']}/explain")
+
+    assert explained.status_code == 200
+    assert original != newer
+    assert loaded == [original]
+
+
+async def test_a_live_prediction_remembers_its_artifact(container, tmp_path, monkeypatch) -> None:
+    path = _fit(tmp_path)
+    container.ml.save_run(
+        {"model": "hgb", "kind": "train", "artifact_path": path, "artifact_hash": "train", "status": "succeeded"}
+    )
+
+    async def ready(*_args, **_kwargs):
+        return {"signal": 1.0, "noise": 0.0, "complete": True}, None
+
+    monkeypatch.setattr("app.application.ml.predict_day._features", ready)
+    plan = SimpleNamespace(allocations=[SimpleNamespace(symbol="ETF")])
+
+    rows = await predict_for_decision(container, plan, None, trading_date=date(2026, 11, 10))
+
+    hgb = next(row for row in rows if row["model"] == "hgb")
+    assert hgb["meta"]["artifact_path"] == path
+    assert hgb["label"] != "abstain"
 
 
 async def test_retrain_trains_and_flags_drift(container, monkeypatch) -> None:

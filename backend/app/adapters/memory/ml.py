@@ -43,7 +43,7 @@ class MemoryMlRepo:
 
     def latest_artifact(self, model: str) -> str | None:
         for row in reversed(self.runs):
-            if row["model"] == model and row.get("artifact_path"):
+            if row["model"] == model and row.get("kind") == "train" and row.get("artifact_path"):
                 return row["artifact_path"]
         return None
 

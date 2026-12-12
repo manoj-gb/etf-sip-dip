@@ -78,6 +78,36 @@ def test_single_class_leaves_ranking_metrics_empty() -> None:
     assert result.accuracy == pytest.approx(2 / 3)
 
 
+def test_a_flat_call_is_not_scored_as_a_down() -> None:
+    result = _metrics(
+        np.random.default_rng(1),
+        y_true=[False, False],
+        p_up=[0.2, 0.2],
+        predicted=["flat", "down"],
+        forward_returns=[-0.02, -0.02],
+        baseline_returns=[0.0],
+        bootstrap_samples=0,
+    )
+    assert result.n == 1
+    assert result.accuracy == pytest.approx(1.0)
+    assert result.confusion == [[1, 0], [0, 0]]
+
+
+def test_only_flat_calls_leave_the_scores_empty() -> None:
+    result = _metrics(
+        np.random.default_rng(1),
+        y_true=[False],
+        p_up=[0.4],
+        predicted=["flat"],
+        forward_returns=[-0.02],
+        baseline_returns=[0.0],
+        bootstrap_samples=0,
+    )
+    assert result.n == 0
+    assert result.reason == "all_abstain"
+    assert result.accuracy is None
+
+
 def test_all_abstains_leave_every_score_empty() -> None:
     result = _metrics(
         np.random.default_rng(1),

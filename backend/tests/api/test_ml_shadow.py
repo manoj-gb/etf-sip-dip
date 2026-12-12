@@ -134,6 +134,21 @@ async def test_a_shadow_vote_does_not_block_the_buy(client, container, monkeypat
     assert made[0].verdict == "BUY"
 
 
+async def test_a_preview_uses_gating_votes_and_stores_nothing(client, container, monkeypatch) -> None:
+    await _login(client)
+    await _ready(container)
+    plan_id = await _plan(client)
+    monkeypatch.setattr("app.application.sip.evaluate_day_job.predict_for_decision", _low_vote("gating"))
+
+    decision = await evaluate_plan(container, plan_id, persist=False)
+
+    assert decision is not None
+    assert decision.verdict == "BLOCKED"
+    assert decision.model_votes[0]["mode"] == "gating"
+    assert await container.sip.decision_on(plan_id, date(2026, 11, 10)) is None
+    assert container.ml.list_predictions() == []
+
+
 async def test_a_gating_vote_blocks_the_buy(client, container, monkeypatch) -> None:
     await _login(client)
     await _ready(container)
