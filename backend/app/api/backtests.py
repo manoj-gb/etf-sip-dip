@@ -62,11 +62,7 @@ def _container(request: Request):
 def _disclaimer(row: dict) -> str:
     window = row["data_window"]
     proxy = window.get("decision_price_proxy", "close_of_day")
-    fallback = (
-        " Close is used until a 15:00 intraday series exists."
-        if window.get("intraday_fallback")
-        else ""
-    )
+    fallback = " Close is used until a 15:00 intraday series exists." if window.get("intraday_fallback") else ""
     return (
         f"{PAST_PERFORMANCE} Decision-price proxy: {proxy}.{fallback} "
         f"Window {window.get('start')} to {window.get('end')}."

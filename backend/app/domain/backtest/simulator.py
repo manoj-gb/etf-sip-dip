@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from app.domain.backtest.prices import Bar, by_day, decision_price, reference_paise as leg_reference_paise
+from app.domain.backtest.prices import Bar, by_day, decision_price
+from app.domain.backtest.prices import reference_paise as leg_reference_paise
 from app.domain.costs.charges import charges
 from app.domain.costs.schedule import CostSchedule
 from app.domain.sip.carry import POOL, freeze

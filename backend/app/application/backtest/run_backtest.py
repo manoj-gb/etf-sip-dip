@@ -123,19 +123,19 @@ async def execute_run(container, run_id: int) -> None:
         series = {symbol: await _load(container.universe, symbol, start, end) for symbol, _weight in weights}
         enabled = bool(snapshot["index_proxy"]["enabled"])
         bars, truncated, flagged = _align(series, start, end, index, enabled)
+        proxy = snapshot["decision_price_proxy"]
         window = {
             "start": min(bar.day for bar in bars).isoformat(),
             "end": max(bar.day for bar in bars).isoformat(),
             "truncated": truncated,
             "data_hash": series_hash(bars),
             "index_proxy": {"enabled": enabled, "symbol": index_name, "flagged": flagged},
-            "decision_price_proxy": snapshot["decision_price_proxy"],
+            "decision_price_proxy": proxy,
             "intraday_fallback": proxy == "intraday",
         }
         await repo.update_run(run_id, data_window=window, progress=Decimal("0.3"))
         dip_rules = _dip_rules(cfg, snapshot.get("dip_overrides"))
         rules = _rules(cfg, snapshot.get("dip_overrides"))
-        proxy = snapshot["decision_price_proxy"]
         blend = Decimal(str(cfg.backtest.open_close_blend))
         slippage = cfg.paper.slippage_bps
         common = {"proxy": proxy, "blend": blend, "schedule": None}

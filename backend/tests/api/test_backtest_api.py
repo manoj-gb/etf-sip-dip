@@ -72,6 +72,7 @@ async def test_backtest_stores_a_run_and_exports_json(client, container) -> None
     assert body["config_snapshot"]["seed"] == 42
     assert body["data_window"]["data_hash"]
     assert body["data_window"]["decision_price_proxy"] == "close_of_day"
+    assert body["data_window"]["intraday_fallback"] is False
     names = {row["strategy"] for row in body["results"]}
     assert "dip_sip" in names and "daily_sip" in names
     assert "proxy" in body["disclaimer"]
