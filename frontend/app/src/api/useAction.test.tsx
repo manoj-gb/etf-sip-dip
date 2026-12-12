@@ -78,9 +78,9 @@ describe("useAction", () => {
     expect(result.current.status).toBe("error");
     expect(result.current.error?.correlationId).toBe("corr-retry-1");
 
-    // Attempt 2 (retry) succeeds with the EXACT SAME idempotency key
+    // Attempt 2 (primary execute after failure) succeeds with the EXACT SAME idempotency key
     await act(async () => {
-      await result.current.retry();
+      await result.current.execute();
     });
     expect(result.current.status).toBe("success");
     expect(seenKeys[1]).toBe(seenKeys[0]);

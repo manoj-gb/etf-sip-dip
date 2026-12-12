@@ -152,12 +152,17 @@ export function DataTable<TData>({
     if (useVirtual) {
       rowVirtualizer.scrollToIndex(bounded, { align: "auto" });
     }
-    const focusTarget = () => rowRefs.current.get(bounded)?.focus();
-    if (rowRefs.current.has(bounded)) {
-      focusTarget();
-    } else if (typeof requestAnimationFrame !== "undefined") {
-      requestAnimationFrame(focusTarget);
-    }
+    const focusTarget = (attempt = 0) => {
+      const row = rowRefs.current.get(bounded);
+      if (row) {
+        row.focus();
+        return;
+      }
+      if (attempt < 12 && typeof requestAnimationFrame !== "undefined") {
+        requestAnimationFrame(() => focusTarget(attempt + 1));
+      }
+    };
+    focusTarget();
   };
 
   const handleRowKeyDown = (

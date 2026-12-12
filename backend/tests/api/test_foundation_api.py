@@ -70,6 +70,24 @@ async def test_config_audit_jobs_and_risk(client) -> None:
     assert again.status_code == 409
 
     assert (await client.put("/api/v1/risk/kill-switch", json={"enabled": True})).json()["enabled"] is True
+
+    demo_headers = {"Idempotency-Key": "foundation-demo-idem"}
+    placed = await client.post(
+        "/api/v1/orders/demo",
+        json={"symbol": "DEMOETF", "amount_inr": "1500"},
+        headers=demo_headers,
+    )
+    assert placed.status_code == 200
+    order_id = placed.json()["order"]["id"]
+    replayed = await client.post(
+        "/api/v1/orders/demo",
+        json={"symbol": "DEMOETF", "amount_inr": "1500"},
+        headers=demo_headers,
+    )
+    assert replayed.json()["order"]["id"] == order_id
+    listed = await client.get("/api/v1/orders/demo")
+    assert listed.status_code == 200
+    assert any(row["id"] == order_id for row in listed.json())
     blocked = await client.put("/api/v1/risk/mode", json={"mode": "live", "confirmation": "ENABLE LIVE"})
     assert blocked.status_code == 412
 
@@ -108,6 +126,7 @@ async def test_openapi_groups_the_routes(client) -> None:
         "Saved screens",
         "SIP",
         "Model lab",
+        "UI",
     ]
     assert spec["paths"]["/api/v1/auth/login"]["post"]["tags"] == ["Auth"]
     screen = spec["paths"]["/api/v1/etfs"]["post"]

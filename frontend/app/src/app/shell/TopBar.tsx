@@ -122,20 +122,42 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
             <span>{killSwitchAction.isPending ? "Updating..." : "KILL SWITCH ON"}</span>
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={handleKillSwitchClick}
-            aria-label={killSwitchAction.isPending ? "Halting..." : "Kill switch: Off"}
-            aria-busy={killSwitchAction.isPending || undefined}
-            aria-disabled={killSwitchAction.isPending || undefined}
-            title="Immediately halt new engine decisions and order actions"
-            className="inline-flex items-center gap-1.5 rounded-control border border-border bg-raised px-2 py-0.5 text-label font-medium text-text-primary hover:border-down hover:text-down"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-up" aria-hidden="true" />
-            <span className="hidden lg:inline">
-              {killSwitchAction.isPending ? "Halting..." : "Kill switch: Off"}
-            </span>
-          </button>
+          <div className="flex flex-col items-end gap-1">
+            <button
+              type="button"
+              onClick={handleKillSwitchClick}
+              aria-label={killSwitchAction.isPending ? "Halting..." : "Kill switch: Off"}
+              aria-busy={killSwitchAction.isPending || undefined}
+              aria-disabled={killSwitchAction.isPending || undefined}
+              title="Immediately halt new engine decisions and order actions"
+              className="inline-flex items-center gap-1.5 rounded-control border border-border bg-raised px-2 py-0.5 text-label font-medium text-text-primary hover:border-down hover:text-down"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-up" aria-hidden />
+              <span className="hidden lg:inline">
+                {killSwitchAction.isPending ? "Halting..." : "Kill switch: Off"}
+              </span>
+            </button>
+            {!killSwitchAction.isPending && killSwitchAction.error && (
+              <div
+                role="alert"
+                className="max-w-xs rounded-control border border-down bg-raised px-2 py-1 text-label text-down"
+              >
+                <span className="font-medium">{killSwitchAction.error.message}</span>
+                {killSwitchAction.error.correlationId && (
+                  <span className="tabular-nums-mono ml-1 text-text-muted">
+                    Ref: {killSwitchAction.error.correlationId}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void killSwitchAction.retry()}
+                  className="ml-2 font-medium text-text-heading underline hover:no-underline"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+          </div>
         )}
 
         <div

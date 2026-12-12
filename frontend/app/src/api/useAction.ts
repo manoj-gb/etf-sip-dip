@@ -97,7 +97,7 @@ export function useAction<TInput = void, TResult = unknown>(
   }, []);
 
   const run = useCallback(
-    async (input: TInput, isRetry: boolean): Promise<TResult | undefined> => {
+    async (input: TInput, _isRetry: boolean): Promise<TResult | undefined> => {
       if (localLockRef.current || inFlightKeys.has(actionKey)) {
         return undefined;
       }
@@ -106,8 +106,7 @@ export function useAction<TInput = void, TResult = unknown>(
       inFlightKeys.add(actionKey);
       updateBeforeUnloadGuard();
 
-      const idempotencyKey =
-        isRetry && pendingKeyRef.current ? pendingKeyRef.current : generateIdempotencyKey();
+      const idempotencyKey = pendingKeyRef.current ?? generateIdempotencyKey();
       pendingKeyRef.current = idempotencyKey;
       lastInputRef.current = input;
 

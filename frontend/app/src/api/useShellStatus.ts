@@ -91,7 +91,7 @@ export function useShellStatus() {
 
   const status: ShellStatus = query.data ?? {
     mode: "paper",
-    killSwitch: false,
+    killSwitch: !query.isSuccess,
     marketStatus: getMarketStatus(new Date()),
     nowIst: new Date().toISOString(),
     staleData: query.isError && !authRequired,

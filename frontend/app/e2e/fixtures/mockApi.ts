@@ -172,6 +172,34 @@ export async function installMockApi(
   });
 
   await page.route("**/api/v1/orders/demo", async (route) => {
+    if (route.request().method() === "GET") {
+      controller.counters.ordersGets += 1;
+      if (controller.state.ordersGate) {
+        const gate = controller.state.ordersGate;
+        controller.state.ordersGate = null;
+        await gate.wait();
+      }
+      if (controller.state.failOrdersGet) {
+        await route.fulfill({
+          status: 503,
+          headers: { "content-type": "application/json", "x-correlation-id": "corr-orders-503" },
+          body: JSON.stringify({ detail: "Orders query timed out" }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: { "content-type": "application/json", "x-correlation-id": "corr-orders-ok" },
+        body: JSON.stringify(controller.state.orders),
+      });
+      return;
+    }
+
+    if (route.request().method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+
     controller.counters.orderPosts += 1;
     const idem = route.request().headers()["idempotency-key"] ?? "";
     controller.counters.idempotencyKeys.push(idem);

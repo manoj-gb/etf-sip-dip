@@ -43,11 +43,7 @@ services:
     command: ["python", "-m", "app.worker.main"]
 
   web:
-    image: nginx:1.27-alpine
-    volumes:
-      - ./frontend/src:/usr/share/nginx/html:ro
-      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./frontend/app/dist:/usr/share/nginx/app:ro
+    build: ./frontend
     ports:
       - "5173:80"
     depends_on:

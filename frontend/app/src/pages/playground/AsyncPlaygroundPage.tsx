@@ -30,7 +30,7 @@ export function AsyncPlaygroundPage() {
 
   const ordersQuery = useQuery({
     queryKey: DEMO_ORDERS_QUERY_KEY,
-    queryFn: ({ signal }) => apiFetch<DemoOrderRow[]>("/orders", { signal, timeoutMs: 8000 }),
+    queryFn: ({ signal }) => apiFetch<DemoOrderRow[]>("/orders/demo", { signal, timeoutMs: 8000 }),
     staleTime: 5_000,
   });
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from itertools import count
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -351,6 +352,49 @@ async def get_calendar(
             }
         )
     return payload
+
+
+class DemoOrderBody(BaseModel):
+    symbol: str = Field(description="ETF symbol for the UI playground demo order.")
+    amount_inr: str = Field(description="Notional amount in INR as a decimal string.")
+
+
+_demo_orders: list[dict] = []
+_demo_orders_by_idempotency: dict[str, dict] = {}
+_demo_order_ids = count(1001)
+
+
+def _next_demo_order_id() -> str:
+    return f"ORD-{next(_demo_order_ids)}"
+
+
+@router.get("/orders/demo", tags=["UI"], summary="List demo orders for the async-action playground")
+async def list_demo_orders(_user: dict = Depends(require_user)) -> list:
+    """In-memory demo orders for the React playground; not the SIP ledger."""
+    return list(_demo_orders)
+
+
+@router.post("/orders/demo", tags=["UI"], summary="Place a demo order (playground single-flight demo)")
+async def place_demo_order(
+    body: DemoOrderBody,
+    request: Request,
+    _user: dict = Depends(require_user),
+) -> dict:
+    """Honours Idempotency-Key so retries after ambiguous failures do not create duplicates."""
+    idem = request.headers.get("idempotency-key") or request.headers.get("Idempotency-Key")
+    if idem and idem in _demo_orders_by_idempotency:
+        return {"order": _demo_orders_by_idempotency[idem]}
+    created = {
+        "id": _next_demo_order_id(),
+        "symbol": body.symbol,
+        "amount_inr": body.amount_inr,
+        "status": "FILLED",
+        "created_at": datetime.now(UTC).isoformat(),
+    }
+    _demo_orders.insert(0, created)
+    if idem:
+        _demo_orders_by_idempotency[idem] = created
+    return {"order": created}
 
 
 @router.put("/risk/kill-switch", tags=["Risk"], summary="Turn the kill switch on or off")
