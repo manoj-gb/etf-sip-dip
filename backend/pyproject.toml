@@ -21,12 +21,12 @@ dependencies = [
   "cryptography>=51.0.1",
   "itsdangerous>=2.2",
   "pyotp>=2.12.4",
-  "numpy>=2.1",
-  "pandas>=2.2",
-  "scikit-learn>=1.5",
-  "xgboost>=2.1",
-  "lightgbm>=4.5",
-  "joblib>=1.4",
+  "numpy>=2.5.5",
+  "pandas>=3.1.2",
+  "scikit-learn>=1.10.0",
+  "xgboost>=3.4.1",
+  "lightgbm>=4.7.0",
+  "joblib>=1.6.0",
 ]
 
 [project.optional-dependencies]
@@ -38,7 +38,7 @@ dev = [
   "hypothesis>=6.170.35",
 ]
 ml-explain = [
-  "shap>=0.46",
+  "shap>=0.54.1",
 ]
 
 [build-system]
