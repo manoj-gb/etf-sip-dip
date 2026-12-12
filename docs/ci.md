@@ -22,7 +22,7 @@ CI uses a throwaway Postgres inside the runner. It does not use `DATABASE_URL`, 
 
 GitHub returned this for `main`: branch protection and rulesets need GitHub Pro, or the repository must be public. Until then, GitHub will accept a direct push to `main`. Do not push to `main`. Open a pull request and wait for the checks.
 
-Dependabot is configured in `.github/dependabot.yml`. It opens weekly update pull requests for backend packages and GitHub Actions. Those pull requests run the same CI.
+Dependabot is configured in `.github/dependabot.yml`. It opens weekly update pull requests for backend packages and GitHub Actions. Updates in each group arrive as one pull request. Those pull requests run the same CI.
 
 ## Run the same checks locally
 
