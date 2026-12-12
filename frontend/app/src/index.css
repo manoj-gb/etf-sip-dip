@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Placeholder colours only; real semantic tokens (dark and light) arrive in phase 2. */
+:root {
+  color-scheme: dark;
+  background: #050508;
+  color: #e4e4e7;
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.app-placeholder {
+  padding: 24px;
+}
+.app-placeholder a {
+  color: #2962ff;
+}
+:focus-visible {
+  outline: 2px solid #2962ff;
+  outline-offset: 2px;
+}
