@@ -13,7 +13,9 @@ III Configurable: forms are schema-driven from backend. VII Simplicity: Radix + 
 
 ## Project Structure
 ```text
-frontend/src/
+frontend/app/   (React app, served at /app/; legacy vanilla pages stay in frontend/src until ported)
+  e2e/ (Playwright)
+frontend/app/src/
   design-system/ tokens.ts, tailwind.preset.ts, primitives/, data/, charts/, domain/
   app/ shell/, routes.tsx, providers.tsx
   pages/ overview/ screener/ sip-plan/ journal/ ledger/ model-lab/ backtests/ strategy-lab/ settings/

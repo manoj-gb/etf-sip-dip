@@ -118,6 +118,13 @@ class MemorySipRepo:
         rows = self.decisions if plan_id is None else [row for row in self.decisions if row.plan_id == plan_id]
         return list(rows)
 
+    async def search_decisions(self, needle: str, limit: int) -> list[StoredDecision]:
+        hits = [
+            row for row in self.decisions if needle in f"{row.id} {row.verdict} {row.trading_date.isoformat()}".lower()
+        ]
+        hits.sort(key=lambda row: (row.trading_date, row.id), reverse=True)
+        return hits[:limit]
+
     async def set_replay(self, decision_id: str, status: str) -> None:
         for row in self.decisions:
             if row.id == decision_id:

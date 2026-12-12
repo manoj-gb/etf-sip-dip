@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
+from itertools import count
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -10,6 +12,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from app.application.config_alerts import format_config_change_message
+from app.application.etf.query import stale_state
 from app.application.run_job import DatabaseUnavailable, run_job
 from app.application.schedule import next_daily_run, next_retrain, scheduled_time, trigger_specs
 from app.config.models import ApiLimit
@@ -353,21 +356,245 @@ async def get_calendar(
     return payload
 
 
+class DemoOrderBody(BaseModel):
+    symbol: str = Field(description="ETF symbol for the UI playground demo order.")
+    amount_inr: str = Field(description="Notional amount in INR as a decimal string.")
+
+
+_demo_orders: list[dict] = []
+_demo_orders_by_idempotency: dict[str, dict] = {}
+_demo_order_ids = count(1001)
+_demo_order_lock = asyncio.Lock()
+_kill_switch_by_idempotency: dict[str, dict] = {}
+_kill_switch_lock = asyncio.Lock()
+_KILL_SWITCH_IDEMPOTENCY_EVENT = "kill_switch.idempotency"
+
+
+def _next_demo_order_id() -> str:
+    return f"ORD-{next(_demo_order_ids)}"
+
+
+@router.get("/orders/demo", tags=["UI"], summary="List demo orders for the async-action playground")
+async def list_demo_orders(_user: dict = Depends(require_user)) -> list:
+    """In-memory demo orders for the React playground; not the SIP ledger."""
+    return list(_demo_orders)
+
+
+@router.post("/orders/demo", tags=["UI"], summary="Place a demo order (playground single-flight demo)")
+async def place_demo_order(
+    body: DemoOrderBody,
+    request: Request,
+    _user: dict = Depends(require_owner),
+) -> dict:
+    """Honours Idempotency-Key so retries after ambiguous failures do not create duplicates."""
+    idem = request.headers.get("idempotency-key") or request.headers.get("Idempotency-Key")
+    async with _demo_order_lock:
+        if idem and idem in _demo_orders_by_idempotency:
+            return {"order": _demo_orders_by_idempotency[idem]}
+        created = {
+            "id": _next_demo_order_id(),
+            "symbol": body.symbol,
+            "amount_inr": body.amount_inr,
+            "status": "FILLED",
+            "created_at": datetime.now(UTC).isoformat(),
+        }
+        _demo_orders.insert(0, created)
+        if idem:
+            _demo_orders_by_idempotency[idem] = created
+        return {"order": created}
+
+
+_SEARCH_PAGES: tuple[tuple[str, str, str], ...] = (
+    ("overview", "Overview", "/overview"),
+    ("screener", "Screener", "/screener"),
+    ("sip-plan", "SIP Plan", "/sip-plan"),
+    ("journal", "Journal", "/journal"),
+    ("ledger", "Ledger", "/ledger"),
+    ("model-lab", "Model Lab", "/model-lab"),
+    ("backtests", "Backtests", "/backtests"),
+    ("strategy-lab", "Strategy Lab", "/strategy-lab"),
+    ("settings", "Settings", "/settings"),
+    ("gallery", "Gallery", "/gallery"),
+    ("playground", "Action Demo", "/playground"),
+    ("tokens", "Tokens", "/"),
+)
+
+
+def _minutes(value: object) -> int:
+    if hasattr(value, "hour") and hasattr(value, "minute"):
+        return int(value.hour) * 60 + int(value.minute)
+    parts = str(value).split(":")
+    return int(parts[0]) * 60 + int(parts[1])
+
+
+def _shell_session_hours(now_ist: datetime, cfg) -> tuple[object, object]:
+    today = now_ist.date()
+    sessions = [session for session in cfg.market.special_sessions if session.date == today]
+    if not sessions:
+        return cfg.market.open, cfg.market.close
+    minutes = now_ist.hour * 60 + now_ist.minute
+    for session in sessions:
+        if _minutes(session.open) <= minutes < _minutes(session.close):
+            return session.open, session.close
+    return sessions[0].open, sessions[0].close
+
+
+def _shell_market_status(now_ist: datetime, cfg, calendar) -> str:
+    if not calendar.verified or not calendar.is_trading_day(now_ist.date()):
+        return "closed"
+    session_open, session_close = _shell_session_hours(now_ist, cfg)
+    minutes = now_ist.hour * 60 + now_ist.minute
+    open_minutes = _minutes(session_open)
+    close_minutes = _minutes(session_close)
+    if minutes < open_minutes or minutes >= close_minutes:
+        return "closed"
+    cutoff = _minutes(cfg.schedule.order_cutoff)
+    window_start = _minutes(cfg.schedule.decision_window_start)
+    if open_minutes <= cutoff < close_minutes and minutes >= cutoff:
+        return "post_cutoff"
+    if open_minutes <= window_start < close_minutes and minutes >= window_start:
+        return "decision_window"
+    return "open"
+
+
+async def _shell_stale_data(container, cfg, calendar) -> tuple[bool, datetime | None]:
+    runs = await container.universe.ingest_runs()
+    stale, last = stale_state(runs, container.clock.now_utc(), cfg.screener.stale_after_hours)
+    if not calendar.verified:
+        return True, last
+    ready = await _readiness(container)
+    if not ready["db"] or any(row["state"] != "closed" for row in ready["breakers"]):
+        return True, last
+    return stale, last
+
+
+@router.get("/shell/status", tags=["UI"], summary="Data for the top bar")
+async def shell_status(request: Request, _user: dict = Depends(require_user)) -> dict:
+    """Mode, kill switch, IST clock, calendar-aware market status, and quote freshness."""
+    container = _container(request)
+    cfg = await container.config.effective()
+    calendar = await container.calendar.snapshot()
+    zone = ZoneInfo(cfg.market.timezone)
+    now_ist = container.clock.now_utc().astimezone(zone)
+    stale, quotes_updated_at = await _shell_stale_data(container, cfg, calendar)
+    return {
+        "mode": cfg.risk.mode,
+        "kill_switch": cfg.risk.kill_switch,
+        "market_status": _shell_market_status(now_ist, cfg, calendar),
+        "now_ist": now_ist.isoformat(),
+        "stale_data": stale,
+        "quotes_updated_at": quotes_updated_at.isoformat() if quotes_updated_at else None,
+    }
+
+
+@router.get("/search", tags=["UI"], summary="Global search across ETFs, decisions, pages")
+async def search(
+    request: Request,
+    q: str = Query(..., min_length=1),
+    _user: dict = Depends(require_user),
+) -> dict:
+    """Match pages, ETF symbol/name, and decision id or verdict."""
+    needle = q.strip().lower()
+    items: list[dict] = []
+    for page_id, label, path in _SEARCH_PAGES:
+        if needle in label.lower() or needle in page_id or needle in path:
+            items.append({"kind": "page", "id": page_id, "label": label, "path": path})
+    container = _container(request)
+    for etf in await container.universe.list_etfs():
+        haystack = f"{etf.symbol} {etf.name} {etf.underlying_index}".lower()
+        if needle in haystack:
+            items.append(
+                {
+                    "kind": "etf",
+                    "id": etf.symbol,
+                    "label": f"{etf.symbol} · {etf.name}",
+                    "path": f"/screener/{etf.symbol}",
+                }
+            )
+    remaining = max(0, 20 - len(items))
+    if remaining:
+        for decision in await container.sip.search_decisions(needle, remaining):
+            items.append(
+                {
+                    "kind": "decision",
+                    "id": decision.id,
+                    "label": f"{decision.trading_date.isoformat()} {decision.verdict}",
+                    "path": "/journal",
+                }
+            )
+    return {"items": items[:20]}
+
+
+async def _kill_switch_idempotency_lookup(container, idem: str | None) -> dict | None:
+    if not idem:
+        return None
+    cached = _kill_switch_by_idempotency.get(idem)
+    if cached is not None:
+        return cached
+    events, _ = await container.audit.query(
+        start=None,
+        end=None,
+        event_type=_KILL_SWITCH_IDEMPOTENCY_EVENT,
+        entity_id=idem,
+        correlation_id=None,
+        cursor=None,
+        limit=1,
+    )
+    if not events:
+        return None
+    stored = {"enabled": bool(events[0].payload.get("enabled"))}
+    _kill_switch_by_idempotency[idem] = stored
+    return stored
+
+
+async def _kill_switch_idempotency_remember(
+    container, principal: dict, idem: str | None, enabled: bool, config_version: int | None
+) -> dict:
+    result = {"enabled": enabled}
+    if not idem:
+        return result
+    _kill_switch_by_idempotency[idem] = result
+    await container.audit.write(
+        actor=principal.get("role", "owner"),
+        event_type=_KILL_SWITCH_IDEMPOTENCY_EVENT,
+        entity_type="kill_switch",
+        entity_id=idem,
+        payload={"enabled": enabled},
+        config_version=config_version,
+    )
+    return result
+
+
 @router.put("/risk/kill-switch", tags=["Risk"], summary="Turn the kill switch on or off")
-async def kill_switch(body: KillBody, request: Request, principal: dict = Depends(require_owner)) -> dict:
+async def kill_switch(body: KillBody, request: Request, principal: dict = Depends(require_owner)) -> Response:
     """Owner only. While enabled, the engine does not make new decisions."""
     container = _container(request)
-    try:
-        version = await container.config.save(
-            {"risk": {"kill_switch": body.enabled}},
-            actor=principal["role"],
-            reason="kill switch",
-            dry_run=False,
-        )
-    except ConfigRejected as exc:
-        return _rejected(exc)
-    await _audit_config(container, principal, version)
-    return {"enabled": body.enabled}
+    idem = request.headers.get("idempotency-key") or request.headers.get("Idempotency-Key")
+    async with _kill_switch_lock:
+        cached = await _kill_switch_idempotency_lookup(container, idem)
+        if cached is not None:
+            if cached["enabled"] is not body.enabled:
+                return JSONResponse(
+                    status_code=409,
+                    content={"detail": "idempotency key reused with a different kill-switch payload"},
+                )
+            return cached
+        current = await container.config.effective()
+        if current.risk.kill_switch is body.enabled:
+            return await _kill_switch_idempotency_remember(
+                container, principal, idem, body.enabled, await container.config.version_id()
+            )
+        try:
+            version = await container.config.save(
+                {"risk": {"kill_switch": body.enabled}},
+                actor=principal["role"],
+                reason="kill switch",
+                dry_run=False,
+            )
+        except ConfigRejected as exc:
+            return _rejected(exc)
+        await _audit_config(container, principal, version)
+        return await _kill_switch_idempotency_remember(container, principal, idem, body.enabled, version.id)
 
 
 @router.get("/risk/live-checklist", tags=["Risk"], summary="Read the live-trading checklist")

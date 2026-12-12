@@ -1,0 +1,66 @@
+/*
+ * Semantic CSS variables generated to match src/design-system/tokens.ts.
+ * Dark theme is the default and priority theme; light theme is activated via data-theme="light".
+ */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg-app: #050508;
+  --color-bg-panel: #000000;
+  --color-bg-raised: #0d0e14;
+  --color-border-default: #363a45;
+  --color-border-strong: rgba(255, 255, 255, 0.2);
+  --color-text-primary: #e4e4e7;
+  --color-text-heading: #fafafa;
+  --color-text-muted: #787b86;
+  --color-up: #089981;
+  --color-down: #f23645;
+  --color-danger-surface: #c81e2b;
+  --color-accent: #2962ff;
+  --color-accent-hover: #448aff;
+  --color-accent-surface-hover: #1f51e0;
+  --color-accent-text: #448aff;
+  --color-accent-fg: #ffffff;
+  --color-brand: #10b981;
+  --color-warn: #f59e0b;
+  --color-info: #38bdf8;
+  --color-chart-grid: #1c1f2a;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg-app: #f3f4f6;
+  --color-bg-panel: #ffffff;
+  --color-bg-raised: #eef1f5;
+  --color-border-default: #cbd2dc;
+  --color-border-strong: rgba(15, 23, 42, 0.28);
+  --color-text-primary: #18181b;
+  --color-text-heading: #09090b;
+  --color-text-muted: #525866;
+  --color-up: #05705c;
+  --color-down: #c81e2b;
+  --color-danger-surface: #c81e2b;
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+  --color-accent-surface-hover: #1e40af;
+  --color-accent-text: #1d4ed8;
+  --color-accent-fg: #ffffff;
+  --color-brand: #047857;
+  --color-warn: #a14908;
+  --color-info: #0369a1;
+  --color-chart-grid: #e2e8f0;
+}
+
+:root,
+:root[data-density="compact"] {
+  --table-row-height: 32px;
+}
+
+:root[data-density="comfortable"] {
+  --table-row-height: 40px;
+}
+
+.table-row-density {
+  height: var(--table-row-height);
+}

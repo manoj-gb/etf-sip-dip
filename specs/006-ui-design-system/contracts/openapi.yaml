@@ -23,6 +23,7 @@ paths:
                   now_ist: {type: string, format: date-time}
                   next_event: {type: object, properties: {name: {type: string}, at: {type: string, format: date-time}}}
                   stale_data: {type: boolean}
+                  quotes_updated_at: {type: [string, "null"], format: date-time}
   /api/v1/search:
     get:
       summary: Global search across ETFs, decisions, pages

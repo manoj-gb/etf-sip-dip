@@ -263,6 +263,11 @@ Rates match equity-oriented funds for tax year 2026-27 (Income-tax Act, 2025 s.1
 |---|---|---|
 | secret_patterns | password, secret, token, api_key, authorization | Key fragments redacted before logs and audit |
 
+## ui
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| palette_search_debounce_ms | int | 200 | Wait after the last command-palette keystroke before GET /search |
+
 ## worker
 | Key | Default | Meaning |
 |---|---|---|

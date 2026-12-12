@@ -54,6 +54,7 @@ def create_app(container=None) -> FastAPI:
             {"name": "Saved screens", "description": "Preset filters and screens you save."},
             {"name": "SIP", "description": "Dip SIP plans, the decision journal, and the paper ledger."},
             {"name": "Model lab", "description": "Walk-forward runs and the model leaderboard."},
+            {"name": "UI", "description": "Playground and shell helpers for the React app."},
         ],
         lifespan=_lifespan,
     )

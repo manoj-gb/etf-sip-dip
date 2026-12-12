@@ -5,5 +5,5 @@
 - [x] Loading, empty, error, stale, kill-switch, live states defined
 - [x] Accessibility requirements measurable
 - [x] Risky actions have confirmation rules
-- [ ] Confirm Syne usage (display headings only) with owner
-- [ ] Confirm whether a light theme is wanted later
+- [x] Syne usage: display headings only (confirmed by owner)
+- [x] Light theme: wanted now, with toggle; dark is the default (confirmed by owner)
