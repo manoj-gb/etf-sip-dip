@@ -72,9 +72,7 @@ def test_decisions_match_evaluate_day() -> None:
             month = (bar.day.year, bar.day.month)
         price = bar.close_paise
         remaining = sum(
-            1
-            for day in calendar
-            if day.year == bar.day.year and day.month == bar.day.month and day >= bar.day
+            1 for day in calendar if day.year == bar.day.year and day.month == bar.day.month and day >= bar.day
         )
         result = evaluate_day(
             DayInput(

@@ -143,28 +143,42 @@ class PgBacktestRepo:
     async def get_run(self, run_id: int) -> dict | None:
         async with self._sf() as session:
             row = (
-                await session.execute(text("SELECT * FROM backtest.backtest_runs WHERE id = :id"), {"id": run_id})
-            ).mappings().first()
+                (await session.execute(text("SELECT * FROM backtest.backtest_runs WHERE id = :id"), {"id": run_id}))
+                .mappings()
+                .first()
+            )
             if row is None:
                 return None
             results = (
-                await session.execute(
-                    text("SELECT * FROM backtest.backtest_results WHERE run_id = :id"),
-                    {"id": run_id},
+                (
+                    await session.execute(
+                        text("SELECT * FROM backtest.backtest_results WHERE run_id = :id"),
+                        {"id": run_id},
+                    )
                 )
-            ).mappings().all()
+                .mappings()
+                .all()
+            )
             trades = (
-                await session.execute(
-                    text("SELECT * FROM backtest.backtest_trades WHERE run_id = :id ORDER BY trading_date, symbol"),
-                    {"id": run_id},
+                (
+                    await session.execute(
+                        text("SELECT * FROM backtest.backtest_trades WHERE run_id = :id ORDER BY trading_date, symbol"),
+                        {"id": run_id},
+                    )
                 )
-            ).mappings().all()
+                .mappings()
+                .all()
+            )
             steps = (
-                await session.execute(
-                    text("SELECT * FROM backtest.attribution_results WHERE run_id = :id"),
-                    {"id": run_id},
+                (
+                    await session.execute(
+                        text("SELECT * FROM backtest.attribution_results WHERE run_id = :id"),
+                        {"id": run_id},
+                    )
                 )
-            ).mappings().all()
+                .mappings()
+                .all()
+            )
         return {
             "id": row["id"],
             "created_at": row["created_at"],
@@ -212,9 +226,7 @@ class PgBacktestRepo:
 
     async def list_runs(self) -> list[dict]:
         async with self._sf() as session:
-            ids = (
-                await session.execute(text("SELECT id FROM backtest.backtest_runs ORDER BY id"))
-            ).scalars().all()
+            ids = (await session.execute(text("SELECT id FROM backtest.backtest_runs ORDER BY id"))).scalars().all()
         return [await self.get_run(run_id) for run_id in ids]
 
     async def create_sweep(self, *, base: dict, grid: dict, split: dict, created_at: datetime) -> dict:
@@ -281,16 +293,24 @@ class PgBacktestRepo:
     async def get_sweep(self, sweep_id: int) -> dict | None:
         async with self._sf() as session:
             row = (
-                await session.execute(text("SELECT * FROM backtest.sweeps WHERE id = :id"), {"id": sweep_id})
-            ).mappings().first()
+                (await session.execute(text("SELECT * FROM backtest.sweeps WHERE id = :id"), {"id": sweep_id}))
+                .mappings()
+                .first()
+            )
             if row is None:
                 return None
             cells = (
-                await session.execute(
-                    text("SELECT * FROM backtest.sweep_cells WHERE sweep_id = :id ORDER BY rank_in_sample NULLS LAST"),
-                    {"id": sweep_id},
+                (
+                    await session.execute(
+                        text(
+                            "SELECT * FROM backtest.sweep_cells WHERE sweep_id = :id ORDER BY rank_in_sample NULLS LAST"
+                        ),
+                        {"id": sweep_id},
+                    )
                 )
-            ).mappings().all()
+                .mappings()
+                .all()
+            )
         loaded_cells = []
         for cell in cells:
             out_of_sample = _load(cell["out_of_sample"]) or {}

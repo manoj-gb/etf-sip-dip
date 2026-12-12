@@ -88,7 +88,7 @@ async def execute_sweep(container, sweep_id: int) -> None:
                 )
         ranked = sorted(
             cells,
-            key=lambda cell: cell["in_sample"]["xirr"] if cell["in_sample"]["xirr"] is not None else -10**9,
+            key=lambda cell: cell["in_sample"]["xirr"] if cell["in_sample"]["xirr"] is not None else -(10**9),
             reverse=True,
         )
         for rank, cell in enumerate(ranked, start=1):

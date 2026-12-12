@@ -72,7 +72,7 @@ def _align(series: dict[str, list[Bar]], start: date, end: date, index: list[tup
         prepared[symbol] = extended
         if extended[0].day > start or extended[-1].day < end:
             truncated = True
-    common = set.intersection(*( {bar.day for bar in rows} for rows in prepared.values() ))
+    common = set.intersection(*({bar.day for bar in rows} for rows in prepared.values()))
     if not common:
         raise BacktestError("no_overlap")
     bars = [bar for rows in prepared.values() for bar in rows if bar.day in common]
@@ -212,9 +212,7 @@ async def execute_run(container, run_id: int) -> None:
                     "strategy": kind,
                     "metrics": metrics,
                     "equity_curve": curve(path),
-                    "cashflows": [
-                        {"date": day.isoformat(), "amount_inr": amount} for day, amount in _flows(path)
-                    ],
+                    "cashflows": [{"date": day.isoformat(), "amount_inr": amount} for day, amount in _flows(path)],
                     "per_etf": per_etf(path),
                     "heatmap": buy_map,
                 }

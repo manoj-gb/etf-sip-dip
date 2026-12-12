@@ -47,9 +47,7 @@ def build_dataset(
         ordered = sorted(bars_by_symbol[symbol], key=lambda bar: bar.trading_date)
         feature_rows = build_features(ordered, spec=spec, vix=vix, flows=flows)
         closes = [bar.close for bar in ordered]
-        labels = make_labels(
-            closes, closes, horizon=horizon, threshold_pct=threshold_pct, multiclass=multiclass
-        )
+        labels = make_labels(closes, closes, horizon=horizon, threshold_pct=threshold_pct, multiclass=multiclass)
         for feature_row, label in zip(feature_rows, labels, strict=True):
             if not feature_row.complete or label.up is None or label.forward_return is None:
                 continue

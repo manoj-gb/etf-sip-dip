@@ -15,9 +15,7 @@ from decimal import Decimal
 
 from app.domain.etf.stored import StoredBar
 
-_OPTIONAL = frozenset(
-    {"premium_to_inav", "rs_vs_index", "vix_level", "vix_change", "fii_net_inr", "dii_net_inr"}
-)
+_OPTIONAL = frozenset({"premium_to_inav", "rs_vs_index", "vix_level", "vix_change", "fii_net_inr", "dii_net_inr"})
 
 
 @dataclass(frozen=True)

@@ -24,9 +24,7 @@ from app.domain.backtest.simulator import PathResult
 from app.domain.money import paise_to_inr
 
 PAST_PERFORMANCE = "Past performance does not imply future returns."
-TAX_LIMITS = (
-    "The after-tax figure excludes surcharge and assumes the LTCG exemption is otherwise unused."
-)
+TAX_LIMITS = "The after-tax figure excludes surcharge and assumes the LTCG exemption is otherwise unused."
 
 
 def money(paise: int) -> float:

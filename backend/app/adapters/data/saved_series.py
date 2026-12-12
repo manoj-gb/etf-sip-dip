@@ -28,10 +28,7 @@ def read_flow_series(path: Path | None) -> list[tuple[date, Decimal, Decimal]] |
     rows = _rows(path)
     if rows is None:
         return None
-    return [
-        (date.fromisoformat(row["date"]), Decimal(row["fii_net_inr"]), Decimal(row["dii_net_inr"]))
-        for row in rows
-    ]
+    return [(date.fromisoformat(row["date"]), Decimal(row["fii_net_inr"]), Decimal(row["dii_net_inr"])) for row in rows]
 
 
 def _rows(path: Path | None) -> list[dict[str, str]] | None:

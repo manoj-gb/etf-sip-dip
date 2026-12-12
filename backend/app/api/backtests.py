@@ -62,10 +62,7 @@ def _container(request: Request):
 def _disclaimer(row: dict) -> str:
     window = row["data_window"]
     proxy = window.get("decision_price_proxy", "close_of_day")
-    return (
-        f"{PAST_PERFORMANCE} Decision-price proxy: {proxy}. "
-        f"Window {window.get('start')} to {window.get('end')}."
-    )
+    return f"{PAST_PERFORMANCE} Decision-price proxy: {proxy}. Window {window.get('start')} to {window.get('end')}."
 
 
 def _iso(value) -> str:

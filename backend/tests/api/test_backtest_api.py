@@ -49,8 +49,7 @@ async def test_backtest_stores_a_run_and_exports_json(client, container) -> None
     bars += [_bar("BBB", day, close) for day, close in zip(days, closes, strict=True)]
     await container.universe.upsert_bars(bars)
     points = [
-        StoredIndexPoint("nifty50", day, Decimal(close), None, "test")
-        for day, close in zip(days, closes, strict=True)
+        StoredIndexPoint("nifty50", day, Decimal(close), None, "test") for day, close in zip(days, closes, strict=True)
     ]
     await container.universe.upsert_index(points)
     started = await client.post(

@@ -136,11 +136,7 @@ def _finish(days, weights, contributions, proxy, blend, schedule) -> PathResult:
         trades.extend(bought)
         if bought:
             buy_days += 1
-        mark = sum(
-            holdings.get(symbol, 0) * book[symbol].close_paise
-            for symbol, _weight in weights
-            if symbol in book
-        )
+        mark = sum(holdings.get(symbol, 0) * book[symbol].close_paise for symbol, _weight in weights if symbol in book)
         equity.append((today, mark + cash))
         carry_samples.append(cash)
         invested_samples.append(invested)

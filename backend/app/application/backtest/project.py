@@ -30,8 +30,7 @@ def build_projection(
                 "cagr": float(cagr),
                 "corpus_inr": money(outcome.corpus_paise),
                 "curve": [
-                    {"month": index + 1, "corpus_inr": money(value)}
-                    for index, value in enumerate(outcome.curve_paise)
+                    {"month": index + 1, "corpus_inr": money(value)} for index, value in enumerate(outcome.curve_paise)
                 ],
                 "after_tax": {
                     "corpus_inr": money(outcome.after_tax_paise),
