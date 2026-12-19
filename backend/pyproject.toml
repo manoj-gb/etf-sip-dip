@@ -4,8 +4,8 @@ version = "0.1.0"
 description = "INSIDER foundation: config, audit, scheduler, ports"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi>=0.166.0",
-  "uvicorn[standard]>=0.56.0",
+  "fastapi>=0.168.1",
+  "uvicorn[standard]>=0.58.0",
   "sqlalchemy[asyncio]>=2.1.10",
   "asyncpg>=0.32.0",
   "psycopg[binary]>=3.3.10",
@@ -16,29 +16,29 @@ dependencies = [
   "structlog>=26.1.0",
   "httpx>=0.29.0",
   "tenacity>=9.2.1",
-  "pyyaml>=6.0.4",
+  "pyyaml>=6.0.5",
   "argon2-cffi>=25.1.0",
   "cryptography>=51.0.1",
   "itsdangerous>=2.2",
-  "pyotp>=2.12.4",
-  "numpy>=2.1",
-  "pandas>=2.2",
-  "scikit-learn>=1.5",
-  "xgboost>=2.1",
-  "lightgbm>=4.5",
-  "joblib>=1.4",
+  "pyotp>=2.12.5",
+  "numpy>=2.5.5",
+  "pandas>=3.1.2",
+  "scikit-learn>=1.10.0",
+  "xgboost>=3.4.1",
+  "lightgbm>=4.7.0",
+  "joblib>=1.6.0",
 ]
 
 [project.optional-dependencies]
 dev = [
   "pytest>=9.2.0",
   "pytest-asyncio>=1.5.0",
-  "ruff>=0.17.6",
-  "mypy>=2.4.1",
-  "hypothesis>=6.170.35",
+  "ruff>=0.17.7",
+  "mypy>=2.5.0",
+  "hypothesis>=6.177.0",
 ]
 ml-explain = [
-  "shap>=0.46",
+  "shap>=0.54.1",
 ]
 
 [build-system]
