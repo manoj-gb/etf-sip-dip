@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useShellStatus, type ShellStatus } from "../../api/useShellStatus";
 import { StaleBanner } from "../../design-system/primitives/StaleBanner";
+import { TooltipProvider } from "../../design-system/primitives/Tooltip";
 import { UI_PREFS_STORAGE_KEY } from "../../design-system/ThemeProvider";
 import { CommandPalette } from "./CommandPalette";
 import { NavRail } from "./NavRail";
@@ -52,6 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [railExpanded, setRailExpanded] = useState<boolean>(readRailExpanded);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
 
   const toggleRail = () => {
     setRailExpanded((prev) => {
@@ -80,37 +82,50 @@ export function AppShell({ children }: { children: ReactNode }) {
         lastUpdatedAt: shell.lastUpdatedAt,
       }}
     >
-      <div className="flex min-h-screen bg-app text-text-primary">
-        <NavRail
-          expanded={railExpanded}
-          onToggleExpand={toggleRail}
-          mobileOpen={mobileMenuOpen}
-          onCloseMobile={() => setMobileMenuOpen(false)}
-        />
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar
-            status={shell.status}
-            killSwitchAction={shell.toggleKillSwitch}
-            onOpenPalette={() => setPaletteOpen(true)}
-            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+      <TooltipProvider>
+        <div className="flex min-h-svh overflow-x-hidden bg-app text-text-primary">
+          <NavRail
+            expanded={railExpanded}
+            onToggleExpand={toggleRail}
+            mobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
           />
 
-          {shell.isStale && (
-            <StaleBanner
-              lastUpdatedAt={shell.lastUpdatedAt}
-              message={shell.isError ? undefined : "Quotes or market data may be stale."}
-              onRetry={() => void shell.refetch()}
-              isRetrying={shell.isFetching}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <TopBar
+              status={shell.status}
+              killSwitchAction={shell.toggleKillSwitch}
+              onOpenPalette={(query) => {
+                setPaletteQuery(query ?? "");
+                setPaletteOpen(true);
+              }}
+              onOpenMobileMenu={() => setMobileMenuOpen(true)}
             />
-          )}
 
-          <main className="mx-auto w-full max-w-content flex-1 p-4 sm:p-6">{children}</main>
+            {shell.isStale && (
+              <StaleBanner
+                lastUpdatedAt={shell.lastUpdatedAt}
+                message={shell.isError ? undefined : "Quotes or market data may be stale."}
+                onRetry={() => void shell.refetch()}
+                isRetrying={shell.isFetching}
+              />
+            )}
+
+            <main className="mx-auto w-full max-w-content flex-1 p-4 sm:p-6">{children}</main>
+          </div>
+
+          <CommandPalette
+            key={`${paletteOpen}-${paletteQuery}`}
+            open={paletteOpen}
+            initialQuery={paletteQuery}
+            onClose={() => {
+              setPaletteOpen(false);
+              setPaletteQuery("");
+            }}
+          />
+          <SignInDialog open={shell.authRequired} />
         </div>
-
-        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-        <SignInDialog open={shell.authRequired} />
-      </div>
+      </TooltipProvider>
     </ShellContext.Provider>
   );
 }

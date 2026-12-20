@@ -1,5 +1,6 @@
 import { formatSignedDelta } from "../../lib/format";
 import { Sparkline } from "../charts/Sparkline";
+import { OdometerNumber } from "../primitives/OdometerNumber";
 
 export interface StatCardProps {
   label: string;
@@ -51,10 +52,10 @@ export function StatCard({
         <div className="min-w-0">
           <p
             className={`truncate font-bold text-text-heading ${
-              hero ? "font-display text-hero" : "tabular-nums-mono text-page"
+              hero ? "font-display text-hero" : "text-page"
             }`}
           >
-            {value}
+            <OdometerNumber value={value} />
           </p>
           {parsedDelta && (
             <p className={`tabular-nums-mono relative mt-1 text-table font-medium ${deltaClass}`}>

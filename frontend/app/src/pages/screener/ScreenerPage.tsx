@@ -11,10 +11,13 @@ import {
   EmptyState,
   FilterBar,
   Input,
+  StickyActionBar,
   Toggle,
   useToast,
 } from "../../design-system";
+import { useMotionTokens } from "../../design-system/MotionProvider";
 import { formatIstDateTime } from "../../lib/format";
+import { readRecentEtfs, type RecentEtf } from "../../lib/recentEtfs";
 import { metricText, PageHeader, QueryGate, triggerDownload } from "../page-kit";
 
 type ScreenQuery = components["schemas"]["ScreenQuery"];
@@ -65,6 +68,7 @@ function metricOf(row: EtfRow, key: string) {
 export function ScreenerPage() {
   const navigate = useNavigate();
   const { push } = useToast();
+  const motion = useMotionTokens();
   const [categories, setCategories] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [includeInactive, setIncludeInactive] = useState(false);
@@ -159,6 +163,7 @@ export function ScreenerPage() {
   });
 
   const items = screenQuery.data?.items ?? [];
+  const recent: RecentEtf[] = readRecentEtfs().slice(0, motion.recentEtfLimit);
 
   const toggleSelect = (symbol: string, checked: boolean) => {
     setSelected((prev) => {
@@ -241,7 +246,7 @@ export function ScreenerPage() {
   const selectedCount = selected.length;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-20 sm:pb-0">
       <PageHeader
         title="ETF Screener"
         description="Filter NSE ETFs by cost, tracking error, liquidity, and returns. Select up to four rows to compare or add to the SIP basket."
@@ -258,6 +263,21 @@ export function ScreenerPage() {
             : "never"}
           .
         </p>
+      )}
+
+      {recent.length > 0 && (
+        <div className="flex flex-wrap gap-2" aria-label="Recently viewed ETFs">
+          <span className="text-label text-text-muted">Recently viewed</span>
+          {recent.map((item) => (
+            <Link
+              key={item.symbol}
+              to={`/screener/${encodeURIComponent(item.symbol)}`}
+              className="rounded-control border border-border bg-raised px-2 py-1 text-table text-accent-text hover:underline"
+            >
+              {item.symbol}
+            </Link>
+          ))}
+        </div>
       )}
 
       {presets.length > 0 && (
@@ -457,6 +477,26 @@ export function ScreenerPage() {
           </div>
         </section>
       </div>
+
+      <StickyActionBar>
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={selectedCount < 2 || selectedCount > 4 || compareAction.isPending}
+          loading={compareAction.isPending}
+          onClick={() => compareAction.execute(selected)}
+        >
+          Compare (up to 4)
+        </Button>
+        <Button
+          size="sm"
+          disabled={selectedCount === 0 || basketAction.isPending}
+          loading={basketAction.isPending}
+          onClick={() => basketAction.execute(selected)}
+        >
+          Add to SIP basket
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { ToastProvider } from "../../design-system/primitives/ToastProvider";
 import { ThemeProvider } from "../../design-system/ThemeProvider";
+import { holdToConfirm } from "../../test/hold";
 import { SettingsPage } from "./SettingsPage";
 import { StrategyLabPage } from "./StrategyLabPage";
 
@@ -41,7 +42,7 @@ describe("Route skeletons: Strategy Lab locked state & Settings safety confirmat
 
     await user.type(screen.getByLabelText("Type ENABLE LIVE to confirm"), "ENABLE LIVE");
     expect(confirmLive).not.toHaveAttribute("aria-disabled", "true");
-    await user.click(confirmLive);
+    await holdToConfirm(confirmLive);
     expect(screen.getByText(/Live mode confirmation previewed/i)).toBeInTheDocument();
 
     // Version history tab exposes explicit rollback confirmation

@@ -72,6 +72,33 @@ def test_search_uses_the_exchange_underlying_name() -> None:
     assert [row.symbol for row in page.items] == ["SMALL"]
 
 
+def test_search_tolerates_a_one_character_symbol_typo() -> None:
+    bees = ScreenRow(
+        "NIFTYBEES",
+        "Nippon India ETF Nifty BeES",
+        "EQUITY",
+        "active",
+        "IN",
+        "AMC",
+        "Nifty 50",
+        _row("NIFTYBEES", "EQUITY", "0.20").metrics,
+    )
+    gold = ScreenRow(
+        "GOLDBEES",
+        "Nippon India ETF Gold BeES",
+        "COMMODITY",
+        "active",
+        "IN",
+        "AMC",
+        "Gold",
+        bees.metrics,
+    )
+    page = screen([bees, gold], ScreenQuery(search="NIFTYBEE"))
+    assert [row.symbol for row in page.items] == ["NIFTYBEES"]
+    transposed = screen([bees, gold], ScreenQuery(search="NIFTYBESE"))
+    assert [row.symbol for row in transposed.items] == ["NIFTYBEES"]
+
+
 def test_screen_filters_sorts_and_rejects_unknown_metrics() -> None:
     rows = [_row("BBB", "EQUITY", "0.20"), _row("AAA", "EQUITY", "0.20"), _row("CCC", "DEBT", "0.80")]
     query = ScreenQuery(

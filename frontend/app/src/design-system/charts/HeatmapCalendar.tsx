@@ -38,7 +38,7 @@ export function HeatmapCalendar({ title, days }: { title: string; days: readonly
           {(Object.keys(STATUS_STYLE) as CalendarDayStatus[]).map((key) => (
             <span key={key} className="inline-flex items-center gap-1.5">
               <span
-                className={`inline-flex h-5 w-5 items-center justify-center rounded-control border font-mono text-[10px] font-semibold ${STATUS_STYLE[key].tileClass}`}
+                className={`inline-flex h-5 w-5 items-center justify-center rounded-control border font-mono text-label font-semibold ${STATUS_STYLE[key].tileClass}`}
               >
                 {STATUS_STYLE[key].code}
               </span>
@@ -57,7 +57,7 @@ export function HeatmapCalendar({ title, days }: { title: string; days: readonly
                 title={`${day.date} · ${meta.label}${day.amountInr ? ` · ${formatInr(day.amountInr)}` : ""}${day.note ? ` · ${day.note}` : ""}`}
                 className={`flex flex-col items-center justify-center rounded-control border p-2 ${meta.tileClass}`}
               >
-                <span className="tabular-nums-mono text-[10px] text-text-muted">{dayNum}</span>
+                <span className="tabular-nums-mono text-label text-text-muted">{dayNum}</span>
                 <span className="mt-0.5 font-mono text-table font-bold">{meta.code}</span>
               </div>
             );

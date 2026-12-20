@@ -395,4 +395,52 @@ describe("T014 feature pages", () => {
     expect(await screen.findByText("SKIP")).toBeInTheDocument();
     expect(screen.getByText(/This Month Carry/i)).toBeInTheDocument();
   });
+
+  it("SipPlanPage shows daily quota, charges unavailable, and blocks invalid weights", async () => {
+    const user = userEvent.setup();
+    stubApi({
+      "GET /api/v1/plans": () => jsonResponse([]),
+      "GET /api/v1/config": () => jsonResponse({ sip: { monthly_budget_inr: 30000 } }),
+      "GET /api/v1/calendar": () =>
+        jsonResponse([
+          { date: "2026-12-01", is_trading_day: true },
+          { date: "2026-12-02", is_trading_day: true },
+        ]),
+    });
+
+    wrap(<SipPlanPage />);
+    expect(await screen.findByText(/Daily quota/i)).toBeInTheDocument();
+    expect(screen.getByText(/Estimated charges unavailable/i)).toBeInTheDocument();
+
+    const allocations = screen.getByLabelText(/Allocations/i);
+    await user.clear(allocations);
+    await user.type(allocations, "NIFTYBEES 0.4");
+    expect(screen.getByRole("alert")).toHaveTextContent(/Weights must sum to 1/i);
+    expect(screen.getByRole("button", { name: /Create draft/i })).toBeDisabled();
+  });
+
+  it("EtfDetailPage records the ETF in recently viewed storage", async () => {
+    localStorage.clear();
+    stubApi({
+      "GET /api/v1/etfs/GOLDBEES": () =>
+        jsonResponse({
+          symbol: "GOLDBEES",
+          name: "Nippon India ETF Gold BeES",
+          category: "COMMODITY",
+          metrics: {},
+        }),
+      "GET /api/v1/etfs/GOLDBEES/bars": () => jsonResponse({ items: [] }),
+      "GET /api/v1/etfs/GOLDBEES/tracking": () => jsonResponse({ items: [] }),
+    });
+
+    wrap(
+      <Routes>
+        <Route path="/screener/:symbol" element={<EtfDetailPage />} />
+      </Routes>,
+      "/screener/GOLDBEES",
+    );
+
+    expect(await screen.findByRole("heading", { name: /Gold BeES/i })).toBeInTheDocument();
+    expect(localStorage.getItem("insider.ui.prefs") ?? "").toContain("GOLDBEES");
+  });
 });

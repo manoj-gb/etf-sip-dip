@@ -495,6 +495,16 @@ logging:
 ui:
   # Milliseconds to wait after the last command-palette keystroke before calling /search.
   palette_search_debounce_ms: 200
+  # Hover, press, and colour transitions.
+  motion_fast_ms: 150
+  # Tabs, menus, toasts, and skeleton handoff.
+  motion_base_ms: 220
+  # Number odometer and theme wipe.
+  motion_slow_ms: 340
+  # Hold duration before kill-switch release, live enable, or config rollback confirms.
+  hold_confirm_ms: 900
+  # How many recently viewed ETFs Screener keeps in the browser.
+  recent_etf_limit: 6
 
 worker:
   # Postgres advisory-lock id. Only the process that holds it runs scheduled jobs.

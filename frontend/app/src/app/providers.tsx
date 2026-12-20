@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { isRetryableQueryError } from "../api/client";
 import { ToastProvider } from "../design-system/primitives/ToastProvider";
 import { TooltipProvider } from "../design-system/primitives/Tooltip";
+import { MotionProvider } from "../design-system/MotionProvider";
 import { ThemeProvider } from "../design-system/ThemeProvider";
 
 export function createAppQueryClient() {
@@ -39,11 +40,13 @@ export function AppProviders({
   return (
     <QueryClientProvider client={client}>
       <ThemeProvider>
-        <TooltipProvider>
-          <ToastProvider>
-            <BrowserRouter basename="/app">{children}</BrowserRouter>
-          </ToastProvider>
-        </TooltipProvider>
+        <MotionProvider>
+          <TooltipProvider>
+            <ToastProvider>
+              <BrowserRouter basename="/app">{children}</BrowserRouter>
+            </ToastProvider>
+          </TooltipProvider>
+        </MotionProvider>
       </ThemeProvider>
     </QueryClientProvider>
   );

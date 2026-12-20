@@ -7,6 +7,7 @@ const ROUTES_TO_AUDIT = [
   { name: "Gallery", path: "/app/gallery" },
   { name: "Overview", path: "/app/overview" },
   { name: "Screener", path: "/app/screener" },
+  { name: "SIP Plan", path: "/app/sip-plan" },
   { name: "Strategy Lab (Locked)", path: "/app/strategy-lab" },
   { name: "Settings", path: "/app/settings" },
   { name: "Action Demo", path: "/app/playground" },
@@ -34,6 +35,7 @@ test.describe("WCAG 2.1 AA Automated Accessibility Audit (axe-core)", () => {
           .getByRole("button", { name: "Light", exact: true })
           .click();
         await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+        await expect(page.locator("html")).not.toHaveClass(/theme-wipe/);
       }
 
       const results = await new AxeBuilder({ page })

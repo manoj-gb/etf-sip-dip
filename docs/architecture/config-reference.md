@@ -267,6 +267,11 @@ Rates match equity-oriented funds for tax year 2026-27 (Income-tax Act, 2025 s.1
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | palette_search_debounce_ms | int | 200 | Wait after the last command-palette keystroke before GET /search |
+| motion_fast_ms | int | 150 | Hover, press, and colour transitions |
+| motion_base_ms | int | 220 | Tabs, menus, toasts, skeleton handoff |
+| motion_slow_ms | int | 340 | Number odometer and theme wipe |
+| hold_confirm_ms | int | 900 | Hold duration for kill-switch release, live enable, and config rollback |
+| recent_etf_limit | int | 6 | Recently viewed ETF count kept in the browser |
 
 ## worker
 | Key | Default | Meaning |

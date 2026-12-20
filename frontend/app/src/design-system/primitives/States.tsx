@@ -14,7 +14,7 @@ export function Skeleton({ lines = 3, label = "Loading content", className = "" 
       {Array.from({ length: lines }).map((_, idx) => (
         <div
           key={idx}
-          className="h-8 animate-pulse rounded-control bg-raised"
+          className="skeleton-shimmer h-8 rounded-control bg-raised"
           style={{ width: idx === lines - 1 && lines > 1 ? "72%" : "100%" }}
         />
       ))}

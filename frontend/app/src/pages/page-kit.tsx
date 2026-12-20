@@ -93,7 +93,7 @@ export function QueryGate({
       />
     );
   }
-  return <>{children}</>;
+  return <div className="content-handoff">{children}</div>;
 }
 
 export function PageHeader({

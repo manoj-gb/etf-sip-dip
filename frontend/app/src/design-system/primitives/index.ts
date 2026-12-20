@@ -1,6 +1,10 @@
 export { ActionButton, type ActionButtonProps, type ActionButtonVariant } from "./ActionButton";
 export { Badge, type BadgeProps, type BadgeTone } from "./Badge";
+export { CheckDraw } from "./CheckDraw";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+export { HoldToConfirm, type HoldToConfirmProps } from "./HoldToConfirm";
+export { OdometerNumber } from "./OdometerNumber";
+export { StickyActionBar } from "./StickyActionBar";
 export {
   Button,
   IconButton,

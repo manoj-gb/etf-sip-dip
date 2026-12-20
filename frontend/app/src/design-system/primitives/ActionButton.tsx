@@ -71,20 +71,25 @@ export function ActionButton({
         title={disabled && disabledReason ? disabledReason : undefined}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
-        className={`inline-grid min-h-[34px] place-items-center rounded-control border px-3.5 py-1.5 text-control font-medium transition-colors ${VARIANT_CLASSES[variant]} ${
-          blocked ? "cursor-not-allowed opacity-75" : "cursor-pointer"
+        className={`relative inline-grid min-h-[40px] place-items-center overflow-hidden rounded-control border px-3.5 py-1.5 text-control font-medium transition-[color,background-color,opacity] duration-[var(--motion-fast,150ms)] ${VARIANT_CLASSES[variant]} ${
+          blocked ? "cursor-not-allowed" : "cursor-pointer"
         } ${className}`}
       >
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 w-full origin-left bg-white/20 transition-transform duration-[var(--motion-base,220ms)]"
+          style={{ transform: `scaleX(${isPending ? 1 : 0})` }}
+        />
         {/* Width-locking layer keeps button width identical across idle and pending states */}
         <span
           aria-hidden={isPending}
-          className={`col-start-1 row-start-1 ${isPending ? "invisible" : "visible"}`}
+          className={`relative col-start-1 row-start-1 ${isPending ? "invisible" : "visible"}`}
         >
           {label}
         </span>
         <span
           aria-hidden={!isPending}
-          className={`col-start-1 row-start-1 inline-flex items-center gap-2 whitespace-nowrap ${
+          className={`relative col-start-1 row-start-1 inline-flex items-center gap-2 whitespace-nowrap ${
             isPending ? "visible" : "invisible"
           }`}
         >
