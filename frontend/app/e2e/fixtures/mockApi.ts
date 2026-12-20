@@ -134,6 +134,138 @@ export async function installMockApi(
     });
   });
 
+  const json = (body: unknown, status = 200) => ({
+    status,
+    headers: { "content-type": "application/json", "x-correlation-id": "corr-ok" },
+    body: JSON.stringify(body),
+  });
+
+  const screenRow = (symbol: string, name: string, category: string) => ({
+    symbol,
+    name,
+    category,
+    liquidity_warning: false,
+    metrics: {
+      aum_inr: { value: 210000000000, unit: "inr" },
+      expense_ratio_pct: { value: 0.04, unit: "pct" },
+      tracking_error: { value: 0.03, unit: "pct" },
+      premium_pct: { value: 0.06, unit: "pct" },
+      return_1d: { value: -0.3, unit: "pct" },
+      return_1m: { value: 1.2, unit: "pct" },
+      return_1y: { value: 12.4, unit: "pct" },
+      cagr_5y: { value: 14.1, unit: "pct" },
+      vol: { value: 11.2, unit: "pct" },
+    },
+  });
+
+  await page.route("**/api/v1/screens", async (route) => {
+    await route.fulfill(json({ items: [] }));
+  });
+
+  // Least-specific ETF routes first; Playwright serves last matching route (LIFO).
+  await page.route("**/api/v1/etfs", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill(
+      json({
+        total: 2,
+        stale: false,
+        items: [
+          screenRow("NIFTYBEES", "Nippon India ETF Nifty BeES", "EQUITY"),
+          screenRow("GOLDBEES", "Nippon India ETF Gold BeES", "COMMODITY"),
+        ],
+      }),
+    );
+  });
+
+  await page.route("**/api/v1/etfs/*", async (route) => {
+    const url = new URL(route.request().url());
+    const symbol = decodeURIComponent(url.pathname.split("/").pop() ?? "NIFTYBEES");
+    await route.fulfill(json(screenRow(symbol, `${symbol} ETF`, "EQUITY")));
+  });
+
+  await page.route("**/api/v1/etfs/compare**", async (route) => {
+    await route.fulfill(
+      json({ items: [screenRow("NIFTYBEES", "Nippon India ETF Nifty BeES", "EQUITY")] }),
+    );
+  });
+
+  await page.route("**/api/v1/etfs/*/bars**", async (route) => {
+    await route.fulfill(
+      json({
+        items: [
+          { date: "2026-12-18", open: "268", high: "270", low: "266", close: "269", volume: 1000 },
+          { date: "2026-12-19", open: "269", high: "271", low: "267", close: "270", volume: 1100 },
+        ],
+      }),
+    );
+  });
+
+  await page.route("**/api/v1/etfs/*/tracking", async (route) => {
+    await route.fulfill(json({ items: [] }));
+  });
+
+  await page.route("**/api/v1/etfs/*/basket", async (route) => {
+    await route.fulfill(json({ items: [{ symbol: "NIFTYBEES", weight: 0 }] }));
+  });
+
+  await page.route("**/api/v1/plans", async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill(
+      json([
+        {
+          id: 1,
+          name: "Dip SIP",
+          status: "active",
+          monthly_budget_inr: 40000,
+          allocations: [{ symbol: "NIFTYBEES", target_weight: 1 }],
+        },
+      ]),
+    );
+  });
+
+  await page.route("**/api/v1/plans/*/calendar**", async (route) => {
+    await route.fulfill(json([{ date: "2026-12-19", trading: true, verdict: "SKIP" }]));
+  });
+
+  await page.route("**/api/v1/holdings", async (route) => {
+    await route.fulfill(
+      json([
+        {
+          symbol: "NIFTYBEES",
+          qty: 10,
+          avg_cost: 250,
+          invested_inr: 2500,
+          market_value_inr: 2680,
+          unrealised_inr: 180,
+        },
+      ]),
+    );
+  });
+
+  await page.route("**/api/v1/ledger/cash", async (route) => {
+    await route.fulfill(json({ balanced: true, carry_inr: 6000, entries: [] }));
+  });
+
+  await page.route("**/api/v1/decisions", async (route) => {
+    await route.fulfill(
+      json([{ id: "d-1", trading_date: "2026-12-19", verdict: "SKIP", reasons: [{ code: "no_dip" }] }]),
+    );
+  });
+
+  await page.route("**/api/v1/audit**", async (route) => {
+    await route.fulfill(json({ items: [] }));
+  });
+
+  await page.route("**/api/v1/ml/**", async (route) => {
+    await route.fulfill(json([]));
+  });
+
   await page.route("**/api/v1/search**", async (route) => {
     await route.fulfill({
       status: 200,
