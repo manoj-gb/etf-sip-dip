@@ -57,7 +57,8 @@ export function JournalPage() {
       {
         id: "reasons",
         header: "Reasons",
-        cell: ({ row }) => (row.original.reasons || []).map((reason) => reason.code).join(", ") || "—",
+        cell: ({ row }) =>
+          (row.original.reasons || []).map((reason) => reason.code).join(", ") || "—",
       },
       {
         id: "replay",

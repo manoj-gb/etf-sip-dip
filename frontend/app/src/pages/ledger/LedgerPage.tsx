@@ -39,9 +39,21 @@ const HOLDING_COLS: ColumnDef<HoldingRow, unknown>[] = [
   { accessorKey: "symbol", header: "Symbol" },
   { accessorKey: "qty", header: "Qty" },
   { accessorKey: "avg_cost", header: "Avg cost", cell: ({ getValue }) => moneyText(getValue()) },
-  { accessorKey: "invested_inr", header: "Invested", cell: ({ getValue }) => moneyText(getValue()) },
-  { accessorKey: "market_value_inr", header: "Market value", cell: ({ getValue }) => moneyText(getValue()) },
-  { accessorKey: "unrealised_inr", header: "Unrealised", cell: ({ getValue }) => moneyText(getValue()) },
+  {
+    accessorKey: "invested_inr",
+    header: "Invested",
+    cell: ({ getValue }) => moneyText(getValue()),
+  },
+  {
+    accessorKey: "market_value_inr",
+    header: "Market value",
+    cell: ({ getValue }) => moneyText(getValue()),
+  },
+  {
+    accessorKey: "unrealised_inr",
+    header: "Unrealised",
+    cell: ({ getValue }) => moneyText(getValue()),
+  },
 ];
 
 const ORDER_COLS: ColumnDef<OrderRow, unknown>[] = [
@@ -52,11 +64,19 @@ const ORDER_COLS: ColumnDef<OrderRow, unknown>[] = [
 ];
 
 const CASH_COLS: ColumnDef<CashEntry, unknown>[] = [
-  { accessorKey: "ts", header: "Time", cell: ({ getValue }) => formatIstDateTime(String(getValue() ?? "")) },
+  {
+    accessorKey: "ts",
+    header: "Time",
+    cell: ({ getValue }) => formatIstDateTime(String(getValue() ?? "")),
+  },
   { accessorKey: "type", header: "Type" },
   { accessorKey: "symbol", header: "Symbol" },
   { accessorKey: "amount_inr", header: "Amount", cell: ({ getValue }) => moneyText(getValue()) },
-  { accessorKey: "balance_after_inr", header: "Balance", cell: ({ getValue }) => moneyText(getValue()) },
+  {
+    accessorKey: "balance_after_inr",
+    header: "Balance",
+    cell: ({ getValue }) => moneyText(getValue()),
+  },
 ];
 
 export function LedgerPage() {
@@ -87,13 +107,22 @@ export function LedgerPage() {
         description="Paper cash, holdings, and orders. CSV exports stream the audited tables."
         actions={
           <p className="flex flex-wrap gap-3 text-table">
-            <a className="text-accent-text hover:underline" href="/api/v1/ledger/export.csv?table=orders">
+            <a
+              className="text-accent-text hover:underline"
+              href="/api/v1/ledger/export.csv?table=orders"
+            >
               Orders CSV
             </a>
-            <a className="text-accent-text hover:underline" href="/api/v1/ledger/export.csv?table=fills">
+            <a
+              className="text-accent-text hover:underline"
+              href="/api/v1/ledger/export.csv?table=fills"
+            >
               Fills CSV
             </a>
-            <a className="text-accent-text hover:underline" href="/api/v1/ledger/export.csv?table=cash">
+            <a
+              className="text-accent-text hover:underline"
+              href="/api/v1/ledger/export.csv?table=cash"
+            >
               Cash CSV
             </a>
           </p>
@@ -123,7 +152,10 @@ export function LedgerPage() {
         <section className="space-y-2">
           <h2 className="text-section font-semibold text-text-heading">Holdings</h2>
           {holdings.length === 0 ? (
-            <EmptyState title="Nothing here yet" description="Fills from buy days appear as lots and holdings." />
+            <EmptyState
+              title="Nothing here yet"
+              description="Fills from buy days appear as lots and holdings."
+            />
           ) : (
             <DataTable data={holdings} columns={HOLDING_COLS} caption="Holdings" />
           )}
@@ -132,7 +164,10 @@ export function LedgerPage() {
         <section className="space-y-2">
           <h2 className="text-section font-semibold text-text-heading">Orders</h2>
           {orders.length === 0 ? (
-            <EmptyState title="Nothing here yet" description="Orders are written when a BUY decision is executed." />
+            <EmptyState
+              title="Nothing here yet"
+              description="Orders are written when a BUY decision is executed."
+            />
           ) : (
             <DataTable data={orders} columns={ORDER_COLS} caption="Orders" />
           )}
@@ -141,7 +176,10 @@ export function LedgerPage() {
         <section className="space-y-2">
           <h2 className="text-section font-semibold text-text-heading">Cash</h2>
           {(cash?.entries ?? []).length === 0 ? (
-            <EmptyState title="Nothing here yet" description="Carry and deployments post to the cash book." />
+            <EmptyState
+              title="Nothing here yet"
+              description="Carry and deployments post to the cash book."
+            />
           ) : (
             <DataTable data={cash?.entries ?? []} columns={CASH_COLS} caption="Cash ledger" />
           )}

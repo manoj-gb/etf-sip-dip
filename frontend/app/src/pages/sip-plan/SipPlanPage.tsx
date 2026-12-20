@@ -68,7 +68,10 @@ export function SipPlanPage() {
   const activateAction = useAction<number, Plan>({
     actionKey: "plan-activate",
     fn: (id, ctx) =>
-      apiFetch<Plan>(`/plans/${id}/activate`, { method: "POST", idempotencyKey: ctx.idempotencyKey }),
+      apiFetch<Plan>(`/plans/${id}/activate`, {
+        method: "POST",
+        idempotencyKey: ctx.idempotencyKey,
+      }),
     invalidateKeys: [["plans"]],
     onError: (err) => setNote(err.message),
   });
@@ -76,7 +79,10 @@ export function SipPlanPage() {
   const previewAction = useAction<number, PreviewDecision>({
     actionKey: "plan-preview",
     fn: (id, ctx) =>
-      apiFetch<PreviewDecision>(`/plans/${id}/preview`, { method: "POST", idempotencyKey: ctx.idempotencyKey }),
+      apiFetch<PreviewDecision>(`/plans/${id}/preview`, {
+        method: "POST",
+        idempotencyKey: ctx.idempotencyKey,
+      }),
     onError: (err) => setNote(err.message),
   });
 
@@ -89,7 +95,10 @@ export function SipPlanPage() {
     const decision = await previewAction.execute(id);
     if (!decision) return;
     const reasons = (decision.reasons || []).map((reason) => reason.code).join(", ");
-    setPreviews((prev) => ({ ...prev, [id]: `${decision.verdict}${reasons ? ` (${reasons})` : ""}` }));
+    setPreviews((prev) => ({
+      ...prev,
+      [id]: `${decision.verdict}${reasons ? ` (${reasons})` : ""}`,
+    }));
   };
 
   const plans = plansQuery.data ?? [];
@@ -108,12 +117,22 @@ export function SipPlanPage() {
         }
       />
 
-      <form className="space-y-3 rounded-panel border border-border bg-panel p-4" onSubmit={onCreate}>
+      <form
+        className="space-y-3 rounded-panel border border-border bg-panel p-4"
+        onSubmit={onCreate}
+      >
         <h2 className="text-section font-semibold text-text-heading">New plan</h2>
-        <Input label="Name" value={name} onChange={(event) => setName(event.target.value)} required />
+        <Input
+          label="Name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          required
+        />
         <NumberInput label="Monthly budget (Rs)" value={budget} onValueChange={setBudget} />
         <label className="flex flex-col gap-1">
-          <span className="text-label font-medium text-text-primary">Allocations, one per line: SYMBOL weight</span>
+          <span className="text-label font-medium text-text-primary">
+            Allocations, one per line: SYMBOL weight
+          </span>
           <textarea
             className="min-h-[96px] rounded-control border border-border bg-raised p-2.5 text-control text-text-heading focus:border-accent focus:outline-none"
             value={legs}
@@ -153,29 +172,41 @@ export function SipPlanPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {plans.map((plan) => (
-              <article key={plan.id} className="space-y-3 rounded-panel border border-border bg-panel p-4">
+              <article
+                key={plan.id}
+                className="space-y-3 rounded-panel border border-border bg-panel p-4"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-section font-semibold text-text-heading">{plan.name}</h2>
                   <Badge tone={plan.status === "active" ? "up" : "neutral"}>{plan.status}</Badge>
                 </div>
-                <p className="text-table text-text-primary">{moneyText(plan.monthly_budget_inr)} / month</p>
+                <p className="text-table text-text-primary">
+                  {moneyText(plan.monthly_budget_inr)} / month
+                </p>
                 <p className="text-table text-text-muted">
                   {plan.allocations.map((leg) => `${leg.symbol} ${leg.target_weight}`).join(", ")}
                 </p>
                 {plan.month && (
                   <p className="text-label text-text-muted">
-                    {plan.month.trading_days ?? "—"} trading days · deployed {moneyText(plan.month.deployed_inr)}
+                    {plan.month.trading_days ?? "—"} trading days · deployed{" "}
+                    {moneyText(plan.month.deployed_inr)}
                   </p>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => activateAction.execute(plan.id)} disabled={plan.status === "active"}>
+                  <Button
+                    size="sm"
+                    onClick={() => activateAction.execute(plan.id)}
+                    disabled={plan.status === "active"}
+                  >
                     Activate
                   </Button>
                   <Button size="sm" onClick={() => void runPreview(plan.id)}>
                     Preview today
                   </Button>
                 </div>
-                {previews[plan.id] && <p className="text-table text-text-primary">{previews[plan.id]}</p>}
+                {previews[plan.id] && (
+                  <p className="text-table text-text-primary">{previews[plan.id]}</p>
+                )}
               </article>
             ))}
           </div>

@@ -88,10 +88,16 @@ const RESULT_COLS: ColumnDef<BacktestResult, unknown>[] = [
     id: "avg",
     header: "Avg cost",
     cell: ({ row }) =>
-      row.original.metrics.avg_cost_inr == null ? "n/a" : moneyText(row.original.metrics.avg_cost_inr),
+      row.original.metrics.avg_cost_inr == null
+        ? "n/a"
+        : moneyText(row.original.metrics.avg_cost_inr),
   },
   { id: "buys", header: "Buy days", cell: ({ row }) => row.original.metrics.buy_days ?? "—" },
-  { id: "charges", header: "Charges", cell: ({ row }) => moneyText(row.original.metrics.charges_inr) },
+  {
+    id: "charges",
+    header: "Charges",
+    cell: ({ row }) => moneyText(row.original.metrics.charges_inr),
+  },
 ];
 
 export function BacktestsPage() {
@@ -137,7 +143,9 @@ export function BacktestsPage() {
         return;
       }
       const symbols = legs.map((leg) => leg.symbol).join(",");
-      const check = await apiFetch<HistoryCheck>(`/projections/history-check?symbols=${encodeURIComponent(symbols)}`);
+      const check = await apiFetch<HistoryCheck>(
+        `/projections/history-check?symbols=${encodeURIComponent(symbols)}`,
+      );
       setRun(loaded);
       setHistory(check);
     },
@@ -193,7 +201,11 @@ export function BacktestsPage() {
   const scenarioCols: ColumnDef<ProjectionScenario, unknown>[] = [
     { id: "cagr", header: "CAGR", cell: ({ row }) => rateText(row.original.cagr) },
     { id: "pre", header: "Pre-tax", cell: ({ row }) => moneyText(row.original.corpus_inr) },
-    { id: "after", header: "After tax", cell: ({ row }) => moneyText(row.original.after_tax.corpus_inr) },
+    {
+      id: "after",
+      header: "After tax",
+      cell: ({ row }) => moneyText(row.original.after_tax.corpus_inr),
+    },
     { id: "tax", header: "Tax", cell: ({ row }) => moneyText(row.original.after_tax.tax_inr) },
   ];
 
@@ -211,11 +223,31 @@ export function BacktestsPage() {
         </TabsList>
 
         <TabsContent value="backtest">
-          <form className="space-y-3 rounded-panel border border-border bg-panel p-4" onSubmit={onBacktest}>
+          <form
+            className="space-y-3 rounded-panel border border-border bg-panel p-4"
+            onSubmit={onBacktest}
+          >
             <h2 className="text-section font-semibold text-text-heading">Backtest</h2>
-            <Input label="ETFs and weights" value={etfs} onChange={(event) => setEtfs(event.target.value)} required />
-            <Input label="From" type="date" value={from} onChange={(event) => setFrom(event.target.value)} required />
-            <Input label="To" type="date" value={to} onChange={(event) => setTo(event.target.value)} required />
+            <Input
+              label="ETFs and weights"
+              value={etfs}
+              onChange={(event) => setEtfs(event.target.value)}
+              required
+            />
+            <Input
+              label="From"
+              type="date"
+              value={from}
+              onChange={(event) => setFrom(event.target.value)}
+              required
+            />
+            <Input
+              label="To"
+              type="date"
+              value={to}
+              onChange={(event) => setTo(event.target.value)}
+              required
+            />
             <NumberInput label="Monthly budget (Rs)" value={budget} onValueChange={setBudget} />
             <Input
               label="Gating model (optional)"
@@ -241,21 +273,31 @@ export function BacktestsPage() {
               <>
                 <p className="mt-2 text-table text-text-primary">
                   {(history.series || [])
-                    .map((row) => `${row.symbol}: ${rateText(row.min)} / ${rateText(row.median)} / ${rateText(row.max)}`)
+                    .map(
+                      (row) =>
+                        `${row.symbol}: ${rateText(row.min)} / ${rateText(row.median)} / ${rateText(row.max)}`,
+                    )
                     .join(" · ") || "No window completed."}
                   {history.truncated ? " History is shorter than the window." : ""}
                 </p>
                 <p className="mt-2 text-label text-text-muted">{history.disclaimer}</p>
               </>
             ) : (
-              <EmptyState title="Run a backtest" description="The rolling SIP strip loads for those symbols after a run." />
+              <EmptyState
+                title="Run a backtest"
+                description="The rolling SIP strip loads for those symbols after a run."
+              />
             )}
           </section>
 
           {run && (
             <div className="mt-4 space-y-4">
               <p className="text-label text-text-muted">{run.disclaimer}</p>
-              <DataTable data={run.results ?? []} columns={RESULT_COLS} caption="Strategy comparison" />
+              <DataTable
+                data={run.results ?? []}
+                columns={RESULT_COLS}
+                caption="Strategy comparison"
+              />
               {equity.length > 1 && (
                 <EquityCurve title="Dip-SIP equity" data={equity} subtitle="Paper ledger path" />
               )}
@@ -265,10 +307,20 @@ export function BacktestsPage() {
         </TabsContent>
 
         <TabsContent value="goal">
-          <form className="space-y-3 rounded-panel border border-border bg-panel p-4" onSubmit={onProject}>
+          <form
+            className="space-y-3 rounded-panel border border-border bg-panel p-4"
+            onSubmit={onProject}
+          >
             <h2 className="text-section font-semibold text-text-heading">Goal projection</h2>
             <NumberInput label="Monthly amount (Rs)" value={monthly} onValueChange={setMonthly} />
-            <Input label="Years" type="number" min={1} max={80} value={years} onChange={(event) => setYears(event.target.value)} />
+            <Input
+              label="Years"
+              type="number"
+              min={1}
+              max={80}
+              value={years}
+              onChange={(event) => setYears(event.target.value)}
+            />
             <Input
               label="Step-up % per year"
               type="number"
@@ -276,8 +328,17 @@ export function BacktestsPage() {
               value={step}
               onChange={(event) => setStep(event.target.value)}
             />
-            <NumberInput label="Target corpus (Rs, optional)" value={target} onValueChange={setTarget} />
-            <Input label="CAGR scenarios" value={cagr} onChange={(event) => setCagr(event.target.value)} required />
+            <NumberInput
+              label="Target corpus (Rs, optional)"
+              value={target}
+              onValueChange={setTarget}
+            />
+            <Input
+              label="CAGR scenarios"
+              value={cagr}
+              onChange={(event) => setCagr(event.target.value)}
+              required
+            />
             <Button variant="primary" type="submit" loading={projectAction.isPending}>
               Project
             </Button>
@@ -293,13 +354,20 @@ export function BacktestsPage() {
               <p className="text-label text-text-muted">{projection.disclaimer}</p>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <StatCard label="Invested" value={moneyText(projection.invested_inr)} />
-                <StatCard label="CAGR for target, pre-tax" value={rateText(projection.required_cagr_for_target)} />
+                <StatCard
+                  label="CAGR for target, pre-tax"
+                  value={rateText(projection.required_cagr_for_target)}
+                />
                 <StatCard
                   label="CAGR for target, after tax"
                   value={rateText(projection.required_cagr_after_tax_for_target)}
                 />
               </div>
-              <DataTable data={projection.scenarios} columns={scenarioCols} caption="Projection scenarios" />
+              <DataTable
+                data={projection.scenarios}
+                columns={scenarioCols}
+                caption="Projection scenarios"
+              />
             </div>
           )}
         </TabsContent>

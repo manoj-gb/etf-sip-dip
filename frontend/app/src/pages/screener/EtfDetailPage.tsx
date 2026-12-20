@@ -49,7 +49,16 @@ const KEY_STATS = [
 ] as const;
 
 const METRIC_TABS: Record<string, readonly string[]> = {
-  Returns: ["return_1d", "return_1w", "return_1m", "return_3m", "return_6m", "return_1y", "cagr_3y", "cagr_5y"],
+  Returns: [
+    "return_1d",
+    "return_1w",
+    "return_1m",
+    "return_3m",
+    "return_6m",
+    "return_1y",
+    "cagr_3y",
+    "cagr_5y",
+  ],
   Risk: ["vol", "sharpe", "sortino", "beta", "alpha", "max_dd"],
   Liquidity: ["avg_traded_value_3m", "premium_pct", "aum_inr"],
   "Dip history": ["dip_freq_60d"],
@@ -60,7 +69,11 @@ function toNumber(value: string | number): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function smaOverlay(candles: readonly CandlePoint[], window: number, label: string): SmaOverlay | null {
+function smaOverlay(
+  candles: readonly CandlePoint[],
+  window: number,
+  label: string,
+): SmaOverlay | null {
   if (candles.length < window) return null;
   const points = [];
   for (let index = window - 1; index < candles.length; index += 1) {
@@ -87,14 +100,19 @@ export function EtfDetailPage() {
     queryKey: ["etfs", "bars", symbol, interval],
     enabled: Boolean(symbol),
     queryFn: ({ signal }) =>
-      apiFetch<{ items: BarRow[] }>(`/etfs/${encodeURIComponent(symbol)}/bars?interval=${interval}`, { signal }),
+      apiFetch<{ items: BarRow[] }>(
+        `/etfs/${encodeURIComponent(symbol)}/bars?interval=${interval}`,
+        { signal },
+      ),
   });
 
   const trackingQuery = useQuery({
     queryKey: ["etfs", "tracking", symbol],
     enabled: Boolean(symbol),
     queryFn: ({ signal }) =>
-      apiFetch<{ items: TrackingRow[] }>(`/etfs/${encodeURIComponent(symbol)}/tracking`, { signal }),
+      apiFetch<{ items: TrackingRow[] }>(`/etfs/${encodeURIComponent(symbol)}/tracking`, {
+        signal,
+      }),
   });
 
   const basketAction = useAction<void, unknown>({
@@ -123,18 +141,30 @@ export function EtfDetailPage() {
 
   const smas = useMemo(
     () =>
-      [smaOverlay(candles, 10, "SMA 10"), smaOverlay(candles, 50, "SMA 50"), smaOverlay(candles, 200, "SMA 200")].filter(
-        (item): item is SmaOverlay => item !== null,
-      ),
+      [
+        smaOverlay(candles, 10, "SMA 10"),
+        smaOverlay(candles, 50, "SMA 50"),
+        smaOverlay(candles, 200, "SMA 200"),
+      ].filter((item): item is SmaOverlay => item !== null),
     [candles],
   );
 
   if (!symbol) {
-    return <EmptyState title="Choose an ETF" description="Open an ETF from the screener to see prices and metrics." />;
+    return (
+      <EmptyState
+        title="Choose an ETF"
+        description="Open an ETF from the screener to see prices and metrics."
+      />
+    );
   }
 
   if (detailQuery.error instanceof ApiError && detailQuery.error.status === 404) {
-    return <EmptyState title={`No ETF named ${symbol}`} description="It is not in the current NSE universe." />;
+    return (
+      <EmptyState
+        title={`No ETF named ${symbol}`}
+        description="It is not in the current NSE universe."
+      />
+    );
   }
 
   const detail = detailQuery.data;
@@ -142,7 +172,10 @@ export function EtfDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Link to="/screener" className="inline-flex items-center gap-1 text-label text-accent-text hover:underline">
+      <Link
+        to="/screener"
+        className="inline-flex items-center gap-1 text-label text-accent-text hover:underline"
+      >
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
         Back to Screener
       </Link>
@@ -183,7 +216,9 @@ export function EtfDetailPage() {
                   value={range}
                   onValueChange={(value) => {
                     setRange(value);
-                    setInterval(value === "1W" ? "1w" : value === "1M" || value === "5Y" ? "1m" : "1d");
+                    setInterval(
+                      value === "1W" ? "1w" : value === "1M" || value === "5Y" ? "1m" : "1d",
+                    );
                   }}
                   options={[
                     { value: "1D", label: "1D" },
@@ -206,7 +241,11 @@ export function EtfDetailPage() {
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   {KEY_STATS.map(([key, label, unit]) => (
-                    <StatCard key={key} label={label} value={metricText(detail.metrics?.[key], unit)} />
+                    <StatCard
+                      key={key}
+                      label={label}
+                      value={metricText(detail.metrics?.[key], unit)}
+                    />
                   ))}
                 </div>
                 <KeyValueList
@@ -231,7 +270,9 @@ export function EtfDetailPage() {
               ) : (
                 <p className="mt-2 tabular-nums-mono text-table text-text-primary">
                   Latest gap{" "}
-                  {percentText(trackingQuery.data?.items.at(-1)?.tracking_diff_pct, { showSign: true })}
+                  {percentText(trackingQuery.data?.items.at(-1)?.tracking_diff_pct, {
+                    showSign: true,
+                  })}
                 </p>
               )}
             </section>
@@ -249,13 +290,15 @@ export function EtfDetailPage() {
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     {keys.map((key) => {
                       const metric = detail.metrics?.[key];
-                      const unit = metric?.unit === "inr" ? "inr" : metric?.unit === "ratio" ? "ratio" : "pct";
+                      const unit =
+                        metric?.unit === "inr" ? "inr" : metric?.unit === "ratio" ? "ratio" : "pct";
                       return <StatCard key={key} label={key} value={metricText(metric, unit)} />;
                     })}
                   </div>
                   {name === "Dip history" && (
                     <p className="mt-3 text-table text-text-muted">
-                      Dip frequency is the share of sessions whose close was below the previous close.
+                      Dip frequency is the share of sessions whose close was below the previous
+                      close.
                     </p>
                   )}
                 </TabsContent>

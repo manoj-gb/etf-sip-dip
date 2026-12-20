@@ -82,7 +82,9 @@ describe("T014 feature pages", () => {
     stubApi({
       "GET /api/v1/screens": () =>
         jsonResponse({
-          items: [{ id: 1, name: "Low cost index", filters: { categories: ["EQUITY"] }, is_preset: true }],
+          items: [
+            { id: 1, name: "Low cost index", filters: { categories: ["EQUITY"] }, is_preset: true },
+          ],
         }),
       "POST /api/v1/etfs": () =>
         jsonResponse({
@@ -106,7 +108,8 @@ describe("T014 feature pages", () => {
     const fetchMock = stubApi({
       "GET /api/v1/screens": () => jsonResponse({ items: [] }),
       "POST /api/v1/etfs": () => jsonResponse({ total: 1, stale: false, items: [NIFTYBEES_ROW] }),
-      "POST /api/v1/etfs/NIFTYBEES/basket": () => jsonResponse({ items: [{ symbol: "NIFTYBEES", weight: 0 }] }),
+      "POST /api/v1/etfs/NIFTYBEES/basket": () =>
+        jsonResponse({ items: [{ symbol: "NIFTYBEES", weight: 0 }] }),
     });
 
     wrap(<ScreenerPage />);
@@ -146,8 +149,22 @@ describe("T014 feature pages", () => {
       "GET /api/v1/etfs/GOLDBEES/bars": () =>
         jsonResponse({
           items: [
-            { date: "2026-12-18", open: "62", high: "63", low: "61.5", close: "62.4", volume: 1000 },
-            { date: "2026-12-19", open: "62.4", high: "63.1", low: "62", close: "62.9", volume: 1100 },
+            {
+              date: "2026-12-18",
+              open: "62",
+              high: "63",
+              low: "61.5",
+              close: "62.4",
+              volume: 1000,
+            },
+            {
+              date: "2026-12-19",
+              open: "62.4",
+              high: "63.1",
+              low: "62",
+              close: "62.9",
+              volume: 1100,
+            },
           ],
         }),
       "GET /api/v1/etfs/GOLDBEES/tracking": () => jsonResponse({ items: [] }),
@@ -160,7 +177,9 @@ describe("T014 feature pages", () => {
       "/screener/GOLDBEES",
     );
 
-    expect(await screen.findByRole("heading", { name: "Nippon India ETF Gold BeES" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Nippon India ETF Gold BeES" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Sample candles \(skeleton\)/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add to basket/i })).toBeInTheDocument();
   });
@@ -171,7 +190,10 @@ describe("T014 feature pages", () => {
     stubApi({
       "GET /api/v1/plans": () => jsonResponse(plans),
       "POST /api/v1/plans": (_url, init) => {
-        const body = JSON.parse(String(init?.body ?? "{}")) as { name: string; monthly_budget_inr: number };
+        const body = JSON.parse(String(init?.body ?? "{}")) as {
+          name: string;
+          monthly_budget_inr: number;
+        };
         plans = [
           {
             id: 7,
@@ -226,7 +248,15 @@ describe("T014 feature pages", () => {
         jsonResponse({
           balanced: true,
           carry_inr: 6000,
-          entries: [{ ts: "2026-12-19T10:00:00Z", type: "sip", symbol: "NIFTYBEES", amount_inr: 1500, balance_after_inr: 6000 }],
+          entries: [
+            {
+              ts: "2026-12-19T10:00:00Z",
+              type: "sip",
+              symbol: "NIFTYBEES",
+              amount_inr: 1500,
+              balance_after_inr: 6000,
+            },
+          ],
         }),
       "GET /api/v1/holdings": () =>
         jsonResponse([
@@ -239,7 +269,8 @@ describe("T014 feature pages", () => {
             unrealised_inr: 180,
           },
         ]),
-      "GET /api/v1/orders": () => jsonResponse([{ symbol: "NIFTYBEES", qty: 10, status: "filled", spend_inr: 2500 }]),
+      "GET /api/v1/orders": () =>
+        jsonResponse([{ symbol: "NIFTYBEES", qty: 10, status: "filled", spend_inr: 2500 }]),
     });
 
     wrap(<LedgerPage />);
@@ -264,7 +295,8 @@ describe("T014 feature pages", () => {
             n: 40,
           },
         ]),
-      "GET /api/v1/config": () => jsonResponse({ ml: { enabled_models: ["logreg"], mode_per_model: { logreg: "shadow" } } }),
+      "GET /api/v1/config": () =>
+        jsonResponse({ ml: { enabled_models: ["logreg"], mode_per_model: { logreg: "shadow" } } }),
       "GET /api/v1/ml/drift": () => jsonResponse({ flags: [] }),
     });
 
@@ -328,15 +360,35 @@ describe("T014 feature pages", () => {
           },
         ]),
       "GET /api/v1/holdings": () =>
-        jsonResponse([{ symbol: "NIFTYBEES", qty: 10, invested_inr: 2500, market_value_inr: 2680, unrealised_inr: 180 }]),
-      "GET /api/v1/ledger/cash": () => jsonResponse({ balanced: true, carry_inr: 6000, entries: [] }),
+        jsonResponse([
+          {
+            symbol: "NIFTYBEES",
+            qty: 10,
+            invested_inr: 2500,
+            market_value_inr: 2680,
+            unrealised_inr: 180,
+          },
+        ]),
+      "GET /api/v1/ledger/cash": () =>
+        jsonResponse({ balanced: true, carry_inr: 6000, entries: [] }),
       "GET /api/v1/decisions": () =>
-        jsonResponse([{ id: "d-1", trading_date: "2026-12-19", verdict: "SKIP", reasons: [{ code: "no_dip" }] }]),
+        jsonResponse([
+          { id: "d-1", trading_date: "2026-12-19", verdict: "SKIP", reasons: [{ code: "no_dip" }] },
+        ]),
       "GET /api/v1/audit": () =>
         jsonResponse({
-          items: [{ id: 9, ts: "2026-12-19T10:00:00Z", event_type: "order.filled", entity_id: "o-1", correlation_id: "c-1" }],
+          items: [
+            {
+              id: 9,
+              ts: "2026-12-19T10:00:00Z",
+              event_type: "order.filled",
+              entity_id: "o-1",
+              correlation_id: "c-1",
+            },
+          ],
         }),
-      "GET /api/v1/plans/1/calendar": () => jsonResponse([{ date: "2026-12-19", trading: true, verdict: "SKIP" }]),
+      "GET /api/v1/plans/1/calendar": () =>
+        jsonResponse([{ date: "2026-12-19", trading: true, verdict: "SKIP" }]),
     });
 
     wrap(<OverviewPage />);

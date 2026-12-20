@@ -33,7 +33,13 @@ interface DriftPayload {
 
 interface MetricsPayload {
   confusion?: number[][];
-  calibration?: { lower: number; upper: number; mean_predicted: number; fraction_positive: number; count: number }[];
+  calibration?: {
+    lower: number;
+    upper: number;
+    mean_predicted: number;
+    fraction_positive: number;
+    count: number;
+  }[];
 }
 
 interface HistoryPoint {
@@ -79,9 +85,12 @@ export function ModelLabPage() {
   const configQuery = useQuery({
     queryKey: ["config"],
     queryFn: ({ signal }) =>
-      apiFetch<{ ml?: { enabled_models?: string[]; mode_per_model?: Record<string, string> } }>("/config", {
-        signal,
-      }),
+      apiFetch<{ ml?: { enabled_models?: string[]; mode_per_model?: Record<string, string> } }>(
+        "/config",
+        {
+          signal,
+        },
+      ),
   });
 
   const driftQuery = useQuery({
@@ -119,7 +128,9 @@ export function ModelLabPage() {
     queryKey: ["ml", "predictions", selected],
     enabled: Boolean(selected),
     queryFn: ({ signal }) =>
-      apiFetch<PredictionRow[]>(`/ml/predictions?model=${encodeURIComponent(selected)}`, { signal }),
+      apiFetch<PredictionRow[]>(`/ml/predictions?model=${encodeURIComponent(selected)}`, {
+        signal,
+      }),
   });
 
   const eligibilityQuery = useQuery({
@@ -132,7 +143,11 @@ export function ModelLabPage() {
   const runAction = useAction<void, unknown>({
     actionKey: "ml-walk-forward",
     fn: (_input, ctx) =>
-      apiFetch("/ml/runs", { method: "POST", body: { kind: "walk_forward" }, idempotencyKey: ctx.idempotencyKey }),
+      apiFetch("/ml/runs", {
+        method: "POST",
+        body: { kind: "walk_forward" },
+        idempotencyKey: ctx.idempotencyKey,
+      }),
     invalidateKeys: [["ml", "leaderboard"]],
     onSuccess: () => setRunStatus("Walk-forward started."),
     onError: (err) => setRunStatus(err.message),
@@ -154,7 +169,9 @@ export function ModelLabPage() {
   const modes = configQuery.data?.ml?.mode_per_model ?? {};
   const names = configQuery.data?.ml?.enabled_models ?? Object.keys(modes);
   const flags = driftQuery.data?.flags ?? [];
-  const history = (historyQuery.data ?? []).filter((row) => row.value != null).map((row) => Number(row.value));
+  const history = (historyQuery.data ?? [])
+    .filter((row) => row.value != null)
+    .map((row) => Number(row.value));
   const matrix = metricsQuery.data?.confusion;
   const calibration = metricsQuery.data?.calibration ?? [];
 
@@ -207,12 +224,15 @@ export function ModelLabPage() {
             size="sm"
             onClick={async () => {
               try {
-                const body = await apiFetch<{ method?: string; probabilities?: Record<string, number> }>(
-                  `/ml/predictions/${encodeURIComponent(String(row.original.id))}/explain`,
-                );
+                const body = await apiFetch<{
+                  method?: string;
+                  probabilities?: Record<string, number>;
+                }>(`/ml/predictions/${encodeURIComponent(String(row.original.id))}/explain`);
                 if (body.method === "state") {
                   const probs = body.probabilities || {};
-                  setExplainText(`Jev up ${num(probs.up)}, flat ${num(probs.flat)}, down ${num(probs.down)}.`);
+                  setExplainText(
+                    `Jev up ${num(probs.up)}, flat ${num(probs.flat)}, down ${num(probs.down)}.`,
+                  );
                 } else {
                   setExplainText("Feature contributions loaded.");
                 }
@@ -235,7 +255,12 @@ export function ModelLabPage() {
         title="Model Lab"
         description="Walk-forward leaderboard. Models stay in shadow until they beat the baseline and you promote them."
         actions={
-          <Button variant="primary" size="sm" loading={runAction.isPending} onClick={() => runAction.execute()}>
+          <Button
+            variant="primary"
+            size="sm"
+            loading={runAction.isPending}
+            onClick={() => runAction.execute()}
+          >
             Run walk-forward
           </Button>
         }
@@ -272,7 +297,10 @@ export function ModelLabPage() {
         )}
 
         {rows.length === 0 ? (
-          <EmptyState title="No walk-forward results yet" description="Run walk-forward to score enabled models." />
+          <EmptyState
+            title="No walk-forward results yet"
+            description="Run walk-forward to score enabled models."
+          />
         ) : (
           <DataTable data={rows} columns={columns} caption="Walk-forward leaderboard" />
         )}
@@ -305,7 +333,9 @@ export function ModelLabPage() {
                 <Button
                   size="sm"
                   disabled={modes[selected] !== "gating"}
-                  onClick={() => modeAction.execute({ mode: "shadow", reason: "demote from the lab" })}
+                  onClick={() =>
+                    modeAction.execute({ mode: "shadow", reason: "demote from the lab" })
+                  }
                 >
                   Demote
                 </Button>
@@ -315,10 +345,18 @@ export function ModelLabPage() {
             <section className="rounded-panel border border-border bg-panel p-4">
               <h2 className="text-section font-semibold text-text-heading">F1 history</h2>
               <div className="mt-2 flex gap-2">
-                <Button size="sm" aria-pressed={chartScope === "live_30d"} onClick={() => setChartScope("live_30d")}>
+                <Button
+                  size="sm"
+                  aria-pressed={chartScope === "live_30d"}
+                  onClick={() => setChartScope("live_30d")}
+                >
                   30d
                 </Button>
-                <Button size="sm" aria-pressed={chartScope === "live_90d"} onClick={() => setChartScope("live_90d")}>
+                <Button
+                  size="sm"
+                  aria-pressed={chartScope === "live_90d"}
+                  onClick={() => setChartScope("live_90d")}
+                >
                   90d
                 </Button>
               </div>
@@ -352,7 +390,10 @@ export function ModelLabPage() {
                 tp={matrix[1]?.[1] ?? 0}
               />
             ) : (
-              <EmptyState title="No confusion matrix" description="No confusion matrix for this scope." />
+              <EmptyState
+                title="No confusion matrix"
+                description="No confusion matrix for this scope."
+              />
             )}
 
             {calibration.length > 0 ? (
@@ -370,9 +411,16 @@ export function ModelLabPage() {
 
             <h2 className="text-section font-semibold text-text-heading">Predictions</h2>
             {(predictionsQuery.data ?? []).length === 0 ? (
-              <EmptyState title="No predictions yet" description="Shadow predictions appear after a live window." />
+              <EmptyState
+                title="No predictions yet"
+                description="Shadow predictions appear after a live window."
+              />
             ) : (
-              <DataTable data={predictionsQuery.data ?? []} columns={predictionColumns} caption="Predictions" />
+              <DataTable
+                data={predictionsQuery.data ?? []}
+                columns={predictionColumns}
+                caption="Predictions"
+              />
             )}
             {explainText && <p className="text-table text-text-primary">{explainText}</p>}
           </div>

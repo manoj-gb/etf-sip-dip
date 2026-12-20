@@ -254,7 +254,9 @@ export async function installMockApi(
 
   await page.route("**/api/v1/decisions", async (route) => {
     await route.fulfill(
-      json([{ id: "d-1", trading_date: "2026-12-19", verdict: "SKIP", reasons: [{ code: "no_dip" }] }]),
+      json([
+        { id: "d-1", trading_date: "2026-12-19", verdict: "SKIP", reasons: [{ code: "no_dip" }] },
+      ]),
     );
   });
 

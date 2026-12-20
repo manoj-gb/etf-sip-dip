@@ -98,18 +98,25 @@ export function OverviewPage() {
     queryFn: ({ signal }) => apiFetch<{ items: AuditItem[] }>("/audit?limit=12", { signal }),
   });
 
-  const activePlan = (plansQuery.data ?? []).find((plan) => plan.status === "active") ?? plansQuery.data?.[0];
+  const activePlan =
+    (plansQuery.data ?? []).find((plan) => plan.status === "active") ?? plansQuery.data?.[0];
   const month = istYearMonth();
 
   const calendarQuery = useQuery({
     queryKey: ["plans", activePlan?.id, "calendar", month],
     enabled: Boolean(activePlan?.id),
     queryFn: ({ signal }) =>
-      apiFetch<CalendarCell[]>(`/plans/${activePlan!.id}/calendar?month=${encodeURIComponent(month)}`, { signal }),
+      apiFetch<CalendarCell[]>(
+        `/plans/${activePlan!.id}/calendar?month=${encodeURIComponent(month)}`,
+        { signal },
+      ),
   });
 
   const pending =
-    plansQuery.isPending || holdingsQuery.isPending || cashQuery.isPending || decisionsQuery.isPending;
+    plansQuery.isPending ||
+    holdingsQuery.isPending ||
+    cashQuery.isPending ||
+    decisionsQuery.isPending;
   const error = plansQuery.error || holdingsQuery.error || cashQuery.error || decisionsQuery.error;
 
   const plans = plansQuery.data ?? [];
@@ -119,7 +126,13 @@ export function OverviewPage() {
   const latest = decisions[0];
   const heatDays: HeatmapDay[] = (calendarQuery.data ?? []).map((cell) => ({
     date: cell.date,
-    status: !cell.trading ? "holiday" : cell.verdict === "BUY" ? "buy" : cell.verdict === "SKIP" ? "skip" : "skip",
+    status: !cell.trading
+      ? "holiday"
+      : cell.verdict === "BUY"
+        ? "buy"
+        : cell.verdict === "SKIP"
+          ? "skip"
+          : "skip",
   }));
   const events: TimelineEvent[] = (auditQuery.data?.items ?? []).map((item) => ({
     id: String(item.id),
@@ -182,7 +195,9 @@ export function OverviewPage() {
                       className="inline-flex items-center gap-2 whitespace-nowrap hover:text-accent-text"
                     >
                       <span className="font-semibold text-text-heading">{item.symbol}</span>
-                      <span className="tabular-nums-mono text-text-primary">{moneyText(item.market_value_inr)}</span>
+                      <span className="tabular-nums-mono text-text-primary">
+                        {moneyText(item.market_value_inr)}
+                      </span>
                       <span
                         className={`tabular-nums-mono ${
                           signed.direction === "up"
@@ -201,8 +216,15 @@ export function OverviewPage() {
             )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard label="Portfolio Value" value={moneyText(sumField(holdings, "market_value_inr"))} />
-              <StatCard label="Invested" value={moneyText(sumField(holdings, "invested_inr"))} subtitle="Paper ledger basis" />
+              <StatCard
+                label="Portfolio Value"
+                value={moneyText(sumField(holdings, "market_value_inr"))}
+              />
+              <StatCard
+                label="Invested"
+                value={moneyText(sumField(holdings, "invested_inr"))}
+                subtitle="Paper ledger basis"
+              />
               <StatCard label="This Month Carry" value={moneyText(cash?.carry_inr)} />
               <StatCard
                 label="Cash invariant"
@@ -228,9 +250,19 @@ export function OverviewPage() {
               <section className="flex flex-col justify-between gap-4 rounded-panel border border-border bg-panel p-4">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-section font-semibold text-text-heading">Today&apos;s Decision</h2>
+                    <h2 className="text-section font-semibold text-text-heading">
+                      Today&apos;s Decision
+                    </h2>
                     {latest ? (
-                      <Badge tone={latest.verdict === "BUY" ? "up" : latest.verdict === "SKIP" ? "warn" : "neutral"}>
+                      <Badge
+                        tone={
+                          latest.verdict === "BUY"
+                            ? "up"
+                            : latest.verdict === "SKIP"
+                              ? "warn"
+                              : "neutral"
+                        }
+                      >
                         {latest.verdict}
                       </Badge>
                     ) : (
@@ -243,12 +275,16 @@ export function OverviewPage() {
                       { label: "Monthly budget", value: moneyText(activePlan?.monthly_budget_inr) },
                       {
                         label: "Reasons",
-                        value: (latest?.reasons || []).map((reason) => reason.code).join(", ") || "—",
+                        value:
+                          (latest?.reasons || []).map((reason) => reason.code).join(", ") || "—",
                       },
                     ]}
                   />
                 </div>
-                <Link to="/journal" className="text-table font-medium text-accent-text hover:underline">
+                <Link
+                  to="/journal"
+                  className="text-table font-medium text-accent-text hover:underline"
+                >
                   Inspect Decision Journal -&gt;
                 </Link>
               </section>
@@ -259,7 +295,10 @@ export function OverviewPage() {
               <section className="space-y-3">
                 <h2 className="text-section font-semibold text-text-heading">Recent Events</h2>
                 {events.length === 0 ? (
-                  <EmptyState title="No audit events yet" description="Orders, fills, and config changes appear here." />
+                  <EmptyState
+                    title="No audit events yet"
+                    description="Orders, fills, and config changes appear here."
+                  />
                 ) : (
                   <Timeline events={events} />
                 )}

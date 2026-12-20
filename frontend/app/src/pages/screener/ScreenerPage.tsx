@@ -69,7 +69,10 @@ export function ScreenerPage() {
   const [search, setSearch] = useState("");
   const [includeInactive, setIncludeInactive] = useState(false);
   const [bounds, setBounds] = useState<Record<string, string>>({});
-  const [sort, setSort] = useState<NonNullable<ScreenQuery["sort"]>>({ metric: "aum_inr", dir: "desc" });
+  const [sort, setSort] = useState<NonNullable<ScreenQuery["sort"]>>({
+    metric: "aum_inr",
+    dir: "desc",
+  });
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
   const [screenName, setScreenName] = useState("");
@@ -114,10 +117,15 @@ export function ScreenerPage() {
   const saveAction = useAction<{ name: string }, unknown>({
     actionKey: "screener-save",
     fn: (input, ctx) =>
-      apiFetch("/screens", { method: "POST", body: { name: input.name, filters: body, sort }, idempotencyKey: ctx.idempotencyKey }),
+      apiFetch("/screens", {
+        method: "POST",
+        body: { name: input.name, filters: body, sort },
+        idempotencyKey: ctx.idempotencyKey,
+      }),
     invalidateKeys: [["etfs", "screens"]],
     onSuccess: () => push({ tone: "success", title: "Screen saved" }),
-    onError: (err) => push({ tone: "error", title: "Could not save screen", description: err.message }),
+    onError: (err) =>
+      push({ tone: "error", title: "Could not save screen", description: err.message }),
   });
 
   const basketAction = useAction<string[], { items?: unknown[] }>({
@@ -138,8 +146,7 @@ export function ScreenerPage() {
 
   const compareAction = useAction<string[], { items: CompareRow[] }>({
     actionKey: "screener-compare",
-    fn: (symbols) =>
-      apiFetch(`/etfs/compare?symbols=${encodeURIComponent(symbols.join(","))}`),
+    fn: (symbols) => apiFetch(`/etfs/compare?symbols=${encodeURIComponent(symbols.join(","))}`),
     onSuccess: (result) => setCompareRows(result.items),
     onError: (err) => push({ tone: "error", title: "Compare failed", description: err.message }),
   });
@@ -188,10 +195,15 @@ export function ScreenerPage() {
           const symbol = row.original.symbol ?? "";
           return (
             <div>
-              <Link to={`/screener/${encodeURIComponent(symbol)}`} className="font-medium text-accent-text hover:underline">
+              <Link
+                to={`/screener/${encodeURIComponent(symbol)}`}
+                className="font-medium text-accent-text hover:underline"
+              >
                 {row.original.name || symbol}
               </Link>
-              <p className={`text-label ${row.original.liquidity_warning ? "text-warn" : "text-text-muted"}`}>
+              <p
+                className={`text-label ${row.original.liquidity_warning ? "text-warn" : "text-text-muted"}`}
+              >
                 {symbol}
                 {row.original.liquidity_warning ? " · thin" : ""}
               </p>
@@ -204,7 +216,8 @@ export function ScreenerPage() {
         id: column.key,
         header: column.label,
         accessorFn: (row: EtfRow) => metricOf(row, column.key)?.value ?? null,
-        cell: ({ row }: { row: { original: EtfRow } }) => metricText(metricOf(row.original, column.key), column.unit),
+        cell: ({ row }: { row: { original: EtfRow } }) =>
+          metricText(metricOf(row.original, column.key), column.unit),
       })),
     ],
     [selected],
@@ -235,9 +248,15 @@ export function ScreenerPage() {
       />
 
       {screenQuery.data?.stale && (
-        <p role="status" className="rounded-panel border border-warn/50 bg-panel px-3 py-2 text-table text-warn">
+        <p
+          role="status"
+          className="rounded-panel border border-warn/50 bg-panel px-3 py-2 text-table text-warn"
+        >
           Metrics are stale. Last refresh{" "}
-          {screenQuery.data.last_refresh ? formatIstDateTime(screenQuery.data.last_refresh) : "never"}.
+          {screenQuery.data.last_refresh
+            ? formatIstDateTime(screenQuery.data.last_refresh)
+            : "never"}
+          .
         </p>
       )}
 
@@ -264,7 +283,9 @@ export function ScreenerPage() {
           active: categories.includes(name),
         }))}
         onToggleChip={(id) => {
-          setCategories((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+          setCategories((prev) =>
+            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+          );
           setPage(1);
         }}
         onReset={() => {
@@ -340,9 +361,7 @@ export function ScreenerPage() {
             >
               Add to SIP basket
             </Button>
-            <span className="text-table text-text-muted">
-              {screenQuery.data?.total ?? 0} ETFs
-            </span>
+            <span className="text-table text-text-muted">{screenQuery.data?.total ?? 0} ETFs</span>
           </div>
           {basketNote && <p className="text-table text-text-primary">{basketNote}</p>}
           {compareRows && (
@@ -405,7 +424,11 @@ export function ScreenerPage() {
           </QueryGate>
 
           <div className="flex items-center gap-3">
-            <Button size="sm" disabled={page <= 1} onClick={() => setPage((prev) => Math.max(1, prev - 1))}>
+            <Button
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+            >
               Previous
             </Button>
             <span className="text-table text-text-muted">Page {page}</span>
