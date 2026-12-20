@@ -18,6 +18,7 @@ from app.application.schedule import next_daily_run, next_retrain, scheduled_tim
 from app.config.models import ApiLimit
 from app.config.validators import ConfigRejected, checklist_green, checklist_view
 from app.core.logging import bind_correlation, clear_correlation
+from app.domain.etf.fuzzy import fuzzy_contains
 from app.domain.records import ConfigVersion
 
 router = APIRouter()
@@ -497,12 +498,12 @@ async def search(
     needle = q.strip().lower()
     items: list[dict] = []
     for page_id, label, path in _SEARCH_PAGES:
-        if needle in label.lower() or needle in page_id or needle in path:
+        if fuzzy_contains(f"{label} {page_id} {path}", needle):
             items.append({"kind": "page", "id": page_id, "label": label, "path": path})
     container = _container(request)
     for etf in await container.universe.list_etfs():
-        haystack = f"{etf.symbol} {etf.name} {etf.underlying_index}".lower()
-        if needle in haystack:
+        haystack = f"{etf.symbol} {etf.name} {etf.underlying_index}"
+        if fuzzy_contains(haystack, needle):
             items.append(
                 {
                     "kind": "etf",

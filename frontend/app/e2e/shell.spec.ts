@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { installMockApi } from "./fixtures/mockApi";
+import { holdToConfirm } from "./hold";
 
 test.describe("App shell, navigation, command palette, and global status", () => {
   test("shows LIVE amber accent, kill switch toggle with explicit release confirmation", async ({
@@ -26,7 +27,7 @@ test.describe("App shell, navigation, command palette, and global status", () =>
 
     // Confirm release sends PUT and clears badge
     await page.getByRole("button", { name: /KILL SWITCH ON/i }).click();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await holdToConfirm(page, page.getByRole("button", { name: "Confirm" }));
     await expect(page.getByRole("button", { name: /KILL SWITCH ON/i })).not.toBeVisible();
     expect(mock.counters.killSwitchPuts).toBe(2);
   });

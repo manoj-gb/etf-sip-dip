@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, apiFetch } from "../../api/client";
 import { useAction } from "../../api/useAction";
@@ -18,8 +18,11 @@ import {
   TabsList,
   TabsTrigger,
   type CandlePoint,
+  StickyActionBar,
   type SmaOverlay,
 } from "../../design-system";
+import { useMotionTokens } from "../../design-system/MotionProvider";
+import { rememberRecentEtf } from "../../lib/recentEtfs";
 import { metricText, PageHeader, percentText, QueryGate } from "../page-kit";
 
 type EtfDetail = components["schemas"]["EtfDetail"] & { liquidity_warning?: boolean };
@@ -89,6 +92,7 @@ export function EtfDetailPage() {
   const [interval, setInterval] = useState<"1d" | "1w" | "1m">("1d");
   const [range, setRange] = useState<"1D" | "1W" | "1M" | "1Y" | "5Y">("1D");
   const [basketNote, setBasketNote] = useState<string | null>(null);
+  const motion = useMotionTokens();
 
   const detailQuery = useQuery({
     queryKey: ["etfs", "detail", symbol],
@@ -125,6 +129,15 @@ export function EtfDetailPage() {
     onSuccess: () => setBasketNote("Added to the SIP basket draft with weight 0."),
     onError: (err) => setBasketNote(err.message),
   });
+
+  useEffect(() => {
+    if (detailQuery.data?.symbol) {
+      rememberRecentEtf(
+        { symbol: detailQuery.data.symbol, name: detailQuery.data.name },
+        motion.recentEtfLimit,
+      );
+    }
+  }, [detailQuery.data, motion.recentEtfLimit]);
 
   const candles = useMemo<CandlePoint[]>(() => {
     let rows = barsQuery.data?.items ?? [];
@@ -171,7 +184,7 @@ export function EtfDetailPage() {
   const day = detail?.metrics?.return_1d;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20 sm:pb-0">
       <Link
         to="/screener"
         className="inline-flex items-center gap-1 text-label text-accent-text hover:underline"
@@ -305,6 +318,16 @@ export function EtfDetailPage() {
               ))}
             </Tabs>
             {detail.liquidity_warning && <Badge tone="warn">Thin liquidity</Badge>}
+            <StickyActionBar>
+              <Button
+                variant="primary"
+                size="sm"
+                loading={basketAction.isPending}
+                onClick={() => basketAction.execute()}
+              >
+                Add to basket
+              </Button>
+            </StickyActionBar>
           </>
         )}
       </QueryGate>

@@ -1,5 +1,5 @@
 import { CircleHelp, Menu, OctagonAlert, Search, ShieldCheck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ShellStatus } from "../../api/useShellStatus";
 import type { UseActionReturn } from "../../api/useAction";
 import { ConfirmDialog } from "../../design-system/primitives/ConfirmDialog";
@@ -10,7 +10,7 @@ import { formatIstTime, type MarketStatus } from "../../lib/format";
 interface TopBarProps {
   status: ShellStatus;
   killSwitchAction: UseActionReturn<{ enabled: boolean }, { enabled: boolean }>;
-  onOpenPalette: () => void;
+  onOpenPalette: (query?: string) => void;
   onOpenMobileMenu: () => void;
 }
 
@@ -31,6 +31,10 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
   const { preference, setPreference } = useTheme();
   const [clock, setClock] = useState(() => formatIstTime(new Date()));
   const [confirmRelease, setConfirmRelease] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchValue, setSearchValue] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const themeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const id = setInterval(() => setClock(formatIstTime(new Date())), 15_000);
@@ -82,19 +86,46 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
           <Menu className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        <button
-          type="button"
-          onClick={onOpenPalette}
-          title="Open command palette (Ctrl+K)"
-          className="inline-flex items-center gap-2 rounded-control border border-border bg-raised px-2.5 py-1 text-table text-text-muted hover:border-border-strong hover:text-text-primary"
-        >
-          <Search className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden md:inline">Search pages, ETFs, commands...</span>
-          <span className="md:hidden">Search</span>
-          <kbd className="hidden rounded-control border border-border bg-panel px-1.5 py-0.5 font-mono text-[10px] text-text-muted sm:inline">
-            Ctrl+K
-          </kbd>
-        </button>
+        {searchOpen ? (
+          <input
+            ref={searchRef}
+            type="search"
+            value={searchValue}
+            aria-label="Search pages, ETFs, commands"
+            placeholder="Search pages, ETFs, commands..."
+            className="min-h-[40px] w-56 rounded-control border border-border bg-raised px-2.5 text-table text-text-heading placeholder:text-text-muted focus:border-accent focus:outline-none"
+            onChange={(event) => setSearchValue(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setSearchOpen(false);
+                setSearchValue("");
+              }
+              if (event.key === "Enter") {
+                event.preventDefault();
+                onOpenPalette(searchValue);
+                setSearchOpen(false);
+              }
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchOpen(true);
+              window.setTimeout(() => searchRef.current?.focus(), 0);
+            }}
+            title="Open command palette (Ctrl+K)"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-control border border-border bg-raised px-2.5 py-1 text-table text-text-muted hover:border-border-strong hover:text-text-primary"
+          >
+            <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden md:inline">Search pages, ETFs, commands...</span>
+            <span className="md:hidden">Search</span>
+            <kbd className="hidden rounded-control border border-border bg-panel px-1.5 py-0.5 font-mono text-label text-text-muted sm:inline">
+              Ctrl+K
+            </kbd>
+          </button>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -179,6 +210,7 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
         )}
 
         <div
+          ref={themeRef}
           role="group"
           aria-label="Theme"
           className="inline-flex rounded-control border border-border bg-raised p-0.5"
@@ -190,8 +222,26 @@ export function TopBar({ status, killSwitchAction, onOpenPalette, onOpenMobileMe
                 key={opt.value}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setPreference(opt.value)}
-                className={`rounded-control px-2 py-0.5 text-label font-medium transition-colors ${
+                onClick={() => {
+                  const rect = themeRef.current?.getBoundingClientRect();
+                  if (rect) {
+                    document.documentElement.style.setProperty(
+                      "--wipe-x",
+                      `${rect.left + rect.width / 2}px`,
+                    );
+                    document.documentElement.style.setProperty(
+                      "--wipe-y",
+                      `${rect.top + rect.height / 2}px`,
+                    );
+                    document.documentElement.classList.add("theme-wipe");
+                    window.setTimeout(
+                      () => document.documentElement.classList.remove("theme-wipe"),
+                      360,
+                    );
+                  }
+                  setPreference(opt.value);
+                }}
+                className={`min-h-[40px] rounded-control px-2 py-0.5 text-label font-medium transition-colors ${
                   active ? "bg-accent text-accent-fg" : "text-text-primary hover:bg-panel"
                 }`}
               >

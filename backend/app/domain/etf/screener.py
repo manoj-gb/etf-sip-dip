@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
+from app.domain.etf.fuzzy import fuzzy_contains
 from app.domain.etf.registry import BY_KEY
 
 
@@ -87,9 +88,8 @@ def _matches(row: ScreenRow, query: ScreenQuery) -> bool:
     if query.categories and row.category not in query.categories:
         return False
     if query.search:
-        needle = query.search.casefold()
-        haystack = " ".join((row.symbol, row.name, row.category, row.underlying_index)).casefold()
-        if needle not in haystack:
+        haystack = " ".join((row.symbol, row.name, row.category, row.underlying_index))
+        if not fuzzy_contains(haystack, query.search):
             return False
     for item in query.filters:
         value = _decimal(row.metrics.get(item.metric))

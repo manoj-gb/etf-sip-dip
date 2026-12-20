@@ -13,6 +13,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  StickyActionBar,
   Timeline,
   useToast,
   type ConfigValue,
@@ -42,7 +43,6 @@ export function SettingsPage() {
   const [draftValues, setDraftValues] = useState<Record<string, ConfigValue>>(() =>
     buildDefaultConfigValues(CONFIG_SCHEMA_FIXTURE),
   );
-  const [showDiff, setShowDiff] = useState(false);
   const [liveDialogOpen, setLiveDialogOpen] = useState(false);
   const [rollbackDialogOpen, setRollbackDialogOpen] = useState(false);
 
@@ -61,7 +61,7 @@ export function SettingsPage() {
   }, [defaults, draftValues]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20 sm:pb-0">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-page font-bold text-text-heading">Settings</h1>
@@ -136,20 +136,13 @@ export function SettingsPage() {
               {pendingDiffs.length > 0 && (
                 <div className="space-y-3 border-t border-border pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => setShowDiff((prev) => !prev)}
-                    >
-                      {showDiff ? "Hide diff" : "Preview diff"}
-                    </Button>
+                    <p className="text-table text-text-muted">Live diff preview</p>
                     <div className="flex items-center gap-2">
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => {
                           setDraftValues(defaults);
-                          setShowDiff(false);
                         }}
                       >
                         Discard
@@ -169,7 +162,7 @@ export function SettingsPage() {
                       </Button>
                     </div>
                   </div>
-                  {showDiff && <DiffViewer entries={pendingDiffs} />}
+                  <DiffViewer entries={pendingDiffs} />
                 </div>
               )}
             </section>
@@ -307,6 +300,24 @@ export function SettingsPage() {
           });
         }}
       />
+
+      {pendingDiffs.length > 0 && (
+        <StickyActionBar>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() =>
+              push({
+                tone: "info",
+                title: "Dry-run diff ready",
+                description: `${pendingDiffs.length} field(s) validated against schema.`,
+              })
+            }
+          >
+            Validate changes
+          </Button>
+        </StickyActionBar>
+      )}
     </div>
   );
 }

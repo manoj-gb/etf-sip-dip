@@ -56,11 +56,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-label="Notifications"
         className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
       >
-        {toasts.map((toast) => (
+        {[...toasts].reverse().map((toast, index) => (
           <div
             key={toast.id}
             role={toast.tone === "error" ? "alert" : "status"}
-            className={`pointer-events-auto flex items-start justify-between gap-3 rounded-panel border bg-panel p-3 shadow-lg ${TONE_BORDER[toast.tone]}`}
+            className={`pointer-events-auto flex items-start justify-between gap-3 rounded-panel border bg-panel p-3 shadow-lg transition-[transform,opacity] duration-[var(--motion-base,220ms)] ${TONE_BORDER[toast.tone]}`}
+            style={{
+              transform: `translateY(${index * -4}px) scale(${1 - index * 0.04})`,
+              opacity: 1 - index * 0.08,
+            }}
           >
             <div className="min-w-0">
               <p className={`text-table font-semibold ${TONE_TEXT[toast.tone]}`}>{toast.title}</p>

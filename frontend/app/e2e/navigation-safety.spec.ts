@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { holdToConfirm } from "./hold";
 import { installMockApi } from "./fixtures/mockApi";
 
 test.describe("Phase 5: Navigation skeletons, Strategy Lab lock, keyboard nav, safety confirmations, and 401 sign-in", () => {
@@ -26,7 +27,7 @@ test.describe("Phase 5: Navigation skeletons, Strategy Lab lock, keyboard nav, s
 
     await page.getByLabel("Type ENABLE LIVE to confirm").fill("ENABLE LIVE");
     await expect(confirmLive).not.toHaveAttribute("aria-disabled", "true");
-    await confirmLive.click();
+    await holdToConfirm(page, confirmLive);
     await expect(page.getByText(/Live mode confirmation previewed/i)).toBeVisible();
   });
 

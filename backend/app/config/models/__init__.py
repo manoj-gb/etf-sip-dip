@@ -340,6 +340,11 @@ class BacktestConfig(_Group):
 
 class UiConfig(_Group):
     palette_search_debounce_ms: int = Field(default=200, ge=0, le=2000)
+    motion_fast_ms: int = Field(default=150, ge=0, le=1000)
+    motion_base_ms: int = Field(default=220, ge=0, le=2000)
+    motion_slow_ms: int = Field(default=340, ge=0, le=3000)
+    hold_confirm_ms: int = Field(default=900, ge=200, le=5000)
+    recent_etf_limit: int = Field(default=6, ge=1, le=20)
 
 
 class WorkerConfig(_Group):

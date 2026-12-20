@@ -1,9 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../api/client";
 import { useAction } from "../../api/useAction";
-import { Badge, Button, EmptyState, Input, NumberInput } from "../../design-system";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Input,
+  NumberInput,
+  StickyActionBar,
+} from "../../design-system";
 import { moneyText, PageHeader, QueryGate } from "../page-kit";
 
 interface Allocation {
@@ -25,6 +32,12 @@ interface PreviewDecision {
   reasons?: { code: string }[];
 }
 
+interface CalendarDay {
+  date: string;
+  is_trading_day?: boolean;
+  trading?: boolean;
+}
+
 function parseLegs(raw: string): Allocation[] {
   return raw
     .split("\n")
@@ -34,6 +47,26 @@ function parseLegs(raw: string): Allocation[] {
       const [symbol, weight] = line.split(/\s+/);
       return { symbol, target_weight: Number(weight) };
     });
+}
+
+function istYearMonth(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+  })
+    .format(now)
+    .slice(0, 7);
+}
+
+function quotaText(budget: string, tradingDays: number | null): string {
+  const rupees = Number(budget);
+  if (!Number.isFinite(rupees) || tradingDays === null || tradingDays <= 0) {
+    return "Daily quota unavailable";
+  }
+  const paise = Math.round(rupees * 100);
+  const daily = Math.floor(paise / tradingDays);
+  return moneyText((daily / 100).toFixed(2));
 }
 
 export function SipPlanPage() {
@@ -47,6 +80,35 @@ export function SipPlanPage() {
     queryKey: ["plans"],
     queryFn: ({ signal }) => apiFetch<Plan[]>("/plans", { signal }),
   });
+
+  const configQuery = useQuery({
+    queryKey: ["config"],
+    queryFn: ({ signal }) =>
+      apiFetch<{ sip?: { monthly_budget_inr?: number } }>("/config", { signal }),
+  });
+
+  const month = istYearMonth();
+  const calendarQuery = useQuery({
+    queryKey: ["calendar", month],
+    queryFn: ({ signal }) =>
+      apiFetch<CalendarDay[]>(`/calendar?month=${encodeURIComponent(month)}`, { signal }),
+  });
+
+  const allocations = useMemo(() => parseLegs(legs), [legs]);
+  const weightSum = allocations.reduce(
+    (sum, leg) => sum + (Number.isFinite(leg.target_weight) ? leg.target_weight : 0),
+    0,
+  );
+  const weightsValid =
+    allocations.length > 0 &&
+    allocations.every(
+      (leg) => leg.symbol && Number.isFinite(leg.target_weight) && leg.target_weight >= 0,
+    ) &&
+    Math.abs(weightSum - 1) < 0.0001;
+
+  const tradingDays = calendarQuery.data
+    ? calendarQuery.data.filter((day) => day.is_trading_day || day.trading).length
+    : null;
 
   const createAction = useAction<{ allocations: Allocation[] }, Plan>({
     actionKey: "plan-create",
@@ -86,9 +148,17 @@ export function SipPlanPage() {
     onError: (err) => setNote(err.message),
   });
 
+  const submitDraft = () => {
+    if (!weightsValid) {
+      setNote("Weights must sum to 1.");
+      return;
+    }
+    createAction.execute({ allocations });
+  };
+
   const onCreate = (event: FormEvent) => {
     event.preventDefault();
-    createAction.execute({ allocations: parseLegs(legs) });
+    submitDraft();
   };
 
   const runPreview = async (id: number) => {
@@ -102,9 +172,10 @@ export function SipPlanPage() {
   };
 
   const plans = plansQuery.data ?? [];
+  const configBudget = configQuery.data?.sip?.monthly_budget_inr;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20 sm:pb-0">
       <PageHeader
         title="SIP Plan"
         description="Monthly budget, ETF basket target weights (must sum to 1), and a dry-run of today's dip decision."
@@ -129,6 +200,11 @@ export function SipPlanPage() {
           required
         />
         <NumberInput label="Monthly budget (Rs)" value={budget} onValueChange={setBudget} />
+        {configBudget !== undefined && (
+          <p className="text-label text-text-muted">
+            Config default budget {moneyText(configBudget)}
+          </p>
+        )}
         <label className="flex flex-col gap-1">
           <span className="text-label font-medium text-text-primary">
             Allocations, one per line: SYMBOL weight
@@ -137,10 +213,37 @@ export function SipPlanPage() {
             className="min-h-[96px] rounded-control border border-border bg-raised p-2.5 text-control text-text-heading focus:border-accent focus:outline-none"
             value={legs}
             onChange={(event) => setLegs(event.target.value)}
+            aria-invalid={!weightsValid}
           />
         </label>
+        <div className="rounded-control border border-border bg-raised p-3 text-table">
+          <p className="text-text-heading">Live allocation preview</p>
+          <ul className="mt-1 space-y-0.5 text-text-primary">
+            {allocations.map((leg) => (
+              <li key={`${leg.symbol}-${leg.target_weight}`}>
+                {leg.symbol || "—"}{" "}
+                {(Number.isFinite(leg.target_weight) ? leg.target_weight : 0) * 100}%
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 tabular-nums-mono text-text-muted">
+            Weight sum {weightSum.toFixed(2)}
+          </p>
+          {!weightsValid && (
+            <p role="alert" className="mt-1 text-down">
+              Weights must sum to 1.
+            </p>
+          )}
+          <p className="mt-2 text-text-primary">Daily quota {quotaText(budget, tradingDays)}</p>
+          <p className="text-text-muted">Estimated charges unavailable</p>
+        </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" type="submit" loading={createAction.isPending}>
+          <Button
+            variant="primary"
+            type="submit"
+            loading={createAction.isPending}
+            disabled={!weightsValid}
+          >
             Create draft
           </Button>
           <Button
@@ -212,6 +315,17 @@ export function SipPlanPage() {
           </div>
         )}
       </QueryGate>
+
+      <StickyActionBar>
+        <Button
+          variant="primary"
+          disabled={!weightsValid}
+          loading={createAction.isPending}
+          onClick={submitDraft}
+        >
+          Create draft
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }

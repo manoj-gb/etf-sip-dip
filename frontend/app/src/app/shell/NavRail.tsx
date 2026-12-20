@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useRef } from "react";
 import { NavLink } from "react-router-dom";
+import { Tooltip } from "../../design-system/primitives/Tooltip";
 import { NAV_ITEMS, type NavItem } from "./navigation";
 
 interface NavRailProps {
@@ -21,15 +22,14 @@ function RailLink({
   onNavigate?: () => void;
 }) {
   const Icon = item.icon;
-  return (
+  const link = (
     <NavLink
       to={item.path}
       end={item.path === "/"}
       onClick={onNavigate}
-      title={!expanded ? item.label : undefined}
       aria-label={!expanded ? item.label : undefined}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-control px-2.5 py-2 text-body font-medium transition-colors ${
+        `flex min-h-[40px] min-w-[40px] items-center gap-3 rounded-control px-2.5 py-2 text-body font-medium transition-colors ${
           isActive
             ? "bg-raised text-text-heading ring-1 ring-inset ring-accent"
             : "text-text-primary hover:bg-raised hover:text-text-heading"
@@ -41,7 +41,7 @@ function RailLink({
         <span className="flex min-w-0 flex-1 items-center justify-between gap-2 truncate">
           <span className="truncate">{item.label}</span>
           {item.locked && (
-            <span className="rounded-control border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-text-muted">
+            <span className="rounded-control border border-border px-1.5 py-0.5 text-label uppercase tracking-wide text-text-muted">
               Locked
             </span>
           )}
@@ -49,6 +49,10 @@ function RailLink({
       )}
     </NavLink>
   );
+  if (!expanded) {
+    return <Tooltip content={item.label}>{link}</Tooltip>;
+  }
+  return link;
 }
 
 export function NavRail({ expanded, onToggleExpand, mobileOpen, onCloseMobile }: NavRailProps) {
@@ -61,7 +65,7 @@ export function NavRail({ expanded, onToggleExpand, mobileOpen, onCloseMobile }:
       {/* Desktop / Tablet fixed icon rail (56px collapsed, 220px expanded) */}
       <aside
         aria-label="Primary navigation"
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-panel transition-[width] duration-150 sm:flex ${
+        className={`sticky top-0 hidden h-svh shrink-0 flex-col border-r border-border bg-panel transition-[width] duration-150 sm:flex ${
           expanded ? "w-rail-expanded" : "w-rail"
         }`}
       >
@@ -80,7 +84,7 @@ export function NavRail({ expanded, onToggleExpand, mobileOpen, onCloseMobile }:
             onClick={onToggleExpand}
             aria-label={expanded ? "Collapse navigation rail" : "Expand navigation rail"}
             aria-expanded={expanded}
-            className="rounded-control p-1.5 text-text-muted hover:bg-raised hover:text-text-heading"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-control p-1.5 text-text-muted hover:bg-raised hover:text-text-heading"
           >
             {expanded ? (
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -140,7 +144,7 @@ export function NavRail({ expanded, onToggleExpand, mobileOpen, onCloseMobile }:
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Close navigation menu"
-                className="rounded-control p-1.5 text-text-muted hover:bg-raised hover:text-text-heading"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-control p-1.5 text-text-muted hover:bg-raised hover:text-text-heading"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

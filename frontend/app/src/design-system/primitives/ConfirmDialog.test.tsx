@@ -1,10 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { holdToConfirm } from "../../test/hold";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 describe("ConfirmDialog", () => {
-  it("runs onConfirm on click and calls onOpenChange(false) on Cancel", async () => {
+  it("runs onConfirm after a hold and calls onOpenChange(false) on Cancel", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     const onOpenChange = vi.fn();
@@ -16,6 +17,7 @@ describe("ConfirmDialog", () => {
         title="Rollback config to v13?"
         description="Restores v13 as a new version v15 with a full audit entry."
         confirmLabel="Rollback"
+        holdDurationMs={40}
         onConfirm={onConfirm}
       />,
     );
@@ -24,7 +26,7 @@ describe("ConfirmDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onConfirm).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Rollback" }));
+    await holdToConfirm(screen.getByRole("button", { name: "Rollback" }), 70);
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
@@ -40,6 +42,7 @@ describe("ConfirmDialog", () => {
         description="Real orders will be routed through DhanBroker."
         requiredPhrase="ENABLE LIVE"
         confirmLabel="Enable live mode"
+        holdDurationMs={40}
         onConfirm={onConfirm}
       />,
     );
@@ -47,7 +50,7 @@ describe("ConfirmDialog", () => {
     const confirmBtn = screen.getByRole("button", { name: "Enable live mode" });
     expect(confirmBtn).toHaveAttribute("aria-disabled", "true");
 
-    await user.click(confirmBtn);
+    await holdToConfirm(confirmBtn, 70);
     expect(onConfirm).not.toHaveBeenCalled();
 
     const input = screen.getByLabelText("Type ENABLE LIVE to confirm");
@@ -58,7 +61,7 @@ describe("ConfirmDialog", () => {
     await user.type(input, "ENABLE LIVE");
     expect(confirmBtn).not.toHaveAttribute("aria-disabled", "true");
 
-    await user.click(confirmBtn);
+    await holdToConfirm(confirmBtn, 70);
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
@@ -75,6 +78,7 @@ describe("ConfirmDialog", () => {
         description="Resumes automated engine decisions."
         confirmLabel="Confirm"
         pendingLabel="Releasing..."
+        holdDurationMs={40}
         isPending
         onConfirm={onConfirm}
       />,
@@ -85,5 +89,26 @@ describe("ConfirmDialog", () => {
     await user.click(pendingBtn);
     expect(onConfirm).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  });
+
+  it("does not confirm when the hold is released early", async () => {
+    const onConfirm = vi.fn();
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="Release kill switch?"
+        description="Resumes automated engine decisions."
+        confirmLabel="Confirm"
+        holdDurationMs={80}
+        onConfirm={onConfirm}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Confirm" });
+    fireEvent.pointerDown(button);
+    await new Promise((resolve) => window.setTimeout(resolve, 20));
+    fireEvent.pointerUp(button);
+    await new Promise((resolve) => window.setTimeout(resolve, 90));
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });

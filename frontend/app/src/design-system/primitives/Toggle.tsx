@@ -1,5 +1,5 @@
 import * as Switch from "@radix-ui/react-switch";
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 export interface ToggleProps {
   label: string;
@@ -26,7 +26,7 @@ export function Toggle({ label, description, checked, onCheckedChange, disabled 
         disabled={disabled}
         className="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-border bg-raised transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent disabled:cursor-not-allowed disabled:opacity-55"
       >
-        <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-text-heading transition-transform data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-accent-fg" />
+        <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-text-heading transition-transform duration-[var(--motion-fast,150ms)] data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-accent-fg motion-safe:active:scale-x-125" />
       </Switch.Root>
     </div>
   );
@@ -50,12 +50,33 @@ export function SegmentedControl<T extends string>({
   onValueChange,
   options,
 }: SegmentedControlProps<T>) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState({ left: 0, width: 0 });
+
+  useLayoutEffect(() => {
+    const root = listRef.current;
+    if (!root) return;
+    const active = root.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!active) return;
+    setPill({ left: active.offsetLeft, width: active.offsetWidth });
+  }, [value, options]);
+
   return (
     <div
+      ref={listRef}
       role="radiogroup"
       aria-label={ariaLabel}
-      className="inline-flex rounded-control border border-border bg-raised p-0.5"
+      className="relative inline-flex rounded-control border border-border bg-raised p-0.5"
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0.5 bottom-0.5 rounded-control bg-accent transition-transform duration-[var(--motion-base,220ms)]"
+        style={{
+          width: pill.width,
+          transform: `translateX(${pill.left}px)`,
+          transitionTimingFunction: "cubic-bezier(0.77, 0, 0.175, 1)",
+        }}
+      />
       {options.map((opt) => {
         const checked = opt.value === value;
         return (
@@ -65,8 +86,8 @@ export function SegmentedControl<T extends string>({
             role="radio"
             aria-checked={checked}
             onClick={() => onValueChange(opt.value)}
-            className={`rounded-control px-2.5 py-1 text-label font-medium transition-colors ${
-              checked ? "bg-accent text-accent-fg" : "text-text-primary hover:bg-panel"
+            className={`relative z-10 min-h-[40px] rounded-control px-2.5 py-1 text-label font-medium transition-colors ${
+              checked ? "text-accent-fg" : "text-text-primary hover:bg-panel"
             }`}
           >
             {opt.label}

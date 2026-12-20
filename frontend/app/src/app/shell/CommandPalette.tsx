@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useNavigate } from "react-router-dom";
 import { apiFetch } from "../../api/client";
 import { useTheme } from "../../design-system/ThemeProvider";
+import { fuzzyMatch } from "../../lib/fuzzy";
 import { NAV_ITEMS } from "./navigation";
 
 interface CommandEntry {
@@ -24,12 +25,13 @@ interface SearchHit {
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
+  initialQuery?: string;
 }
 
-export function CommandPalette({ open, onClose }: CommandPaletteProps) {
+export function CommandPalette({ open, onClose, initialQuery = "" }: CommandPaletteProps) {
   const navigate = useNavigate();
   const { setPreference, setDensity, density } = useTheme();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
   const [remote, setRemote] = useState<{ q: string; items: SearchHit[] }>({ q: "", items: [] });
   const [searchDebounceMs, setSearchDebounceMs] = useState<number | null>(null);
@@ -126,9 +128,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       ? commands
       : commands.filter(
           (cmd) =>
-            cmd.label.toLowerCase().includes(q) ||
-            cmd.category.toLowerCase().includes(q) ||
-            (cmd.hint && cmd.hint.toLowerCase().includes(q)),
+            fuzzyMatch(cmd.label, q) ||
+            fuzzyMatch(cmd.category, q) ||
+            (cmd.hint ? fuzzyMatch(cmd.hint, q) : false),
         );
     const seen = new Set(local.map((cmd) => cmd.hint ?? cmd.label));
     const remoteHits = searchQuery && remote.q === searchQuery ? remote.items : [];
@@ -196,7 +198,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <Dialog.Content
-          className="fixed left-1/2 top-16 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-panel border border-border-strong bg-panel shadow-2xl focus:outline-none sm:top-24"
+          className="fixed left-1/2 top-16 z-50 w-[calc(100%-2rem)] max-w-lg origin-top -translate-x-1/2 overflow-hidden rounded-panel border border-border-strong bg-panel shadow-2xl focus:outline-none sm:top-24"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             inputRef.current?.focus();
@@ -223,7 +225,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 aria-controls="command-palette-list"
                 className="w-full bg-transparent text-control text-text-heading placeholder:text-text-muted focus:outline-none"
               />
-              <kbd className="rounded-control border border-border bg-raised px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+              <kbd className="rounded-control border border-border bg-raised px-1.5 py-0.5 font-mono text-label text-text-muted">
                 Esc
               </kbd>
             </div>
@@ -255,7 +257,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="text-[10px] uppercase tracking-wide text-text-muted">
+                        <span className="text-label uppercase tracking-wide text-text-muted">
                           {entry.category}
                         </span>
                         <span className="font-medium">{entry.label}</span>

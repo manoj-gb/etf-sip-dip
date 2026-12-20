@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "../../design-system/ThemeProvider";
 import { ToastProvider } from "../../design-system/primitives/ToastProvider";
+import { holdToConfirm } from "../../test/hold";
 import { AppShell } from "./AppShell";
 
 function renderShell(initialPath = "/") {
@@ -419,7 +420,7 @@ describe("AppShell", () => {
     await screen.findByText("PAPER");
     await user.click(screen.getByRole("button", { name: /Kill switch: Off/i }));
     await user.click(await screen.findByRole("button", { name: /KILL SWITCH ON/i }));
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    await holdToConfirm(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Kill switch: Off/i })).toBeInTheDocument();
     });
@@ -573,7 +574,7 @@ describe("AppShell", () => {
     if (retry) {
       await user.click(retry);
     } else {
-      await user.click(screen.getByRole("button", { name: "Confirm" }));
+      await holdToConfirm(screen.getByRole("button", { name: "Confirm" }));
     }
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Kill switch: Off/i })).toBeInTheDocument();
@@ -622,7 +623,7 @@ describe("AppShell", () => {
 
     renderShell();
     await user.click(await screen.findByRole("button", { name: /KILL SWITCH ON/i }));
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    await holdToConfirm(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Kill switch: Off/i })).toBeInTheDocument();
     });
@@ -718,7 +719,7 @@ describe("AppShell", () => {
 
     renderShell();
     await user.click(await screen.findByRole("button", { name: /KILL SWITCH ON/i }));
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    await holdToConfirm(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => {

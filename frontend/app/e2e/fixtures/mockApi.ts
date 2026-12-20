@@ -158,6 +158,35 @@ export async function installMockApi(
     },
   });
 
+  await page.route("**/api/v1/config", async (route) => {
+    if (route.request().method() !== "GET") {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill(
+      json({
+        ui: {
+          palette_search_debounce_ms: 0,
+          motion_fast_ms: 150,
+          motion_base_ms: 220,
+          motion_slow_ms: 340,
+          hold_confirm_ms: 200,
+          recent_etf_limit: 6,
+        },
+        sip: { monthly_budget_inr: 30000 },
+      }),
+    );
+  });
+
+  await page.route("**/api/v1/calendar**", async (route) => {
+    await route.fulfill(
+      json([
+        { date: "2026-12-01", is_trading_day: true },
+        { date: "2026-12-02", is_trading_day: true },
+      ]),
+    );
+  });
+
   await page.route("**/api/v1/screens", async (route) => {
     await route.fulfill(json({ items: [] }));
   });

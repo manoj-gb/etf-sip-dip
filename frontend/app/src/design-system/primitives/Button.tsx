@@ -20,8 +20,8 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
-  sm: "min-h-[28px] px-2.5 py-1 text-table",
-  md: "min-h-[34px] px-3.5 py-1.5 text-control",
+  sm: "min-h-[40px] px-2.5 py-1 text-table",
+  md: "min-h-[40px] px-3.5 py-1.5 text-control",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -42,11 +42,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type="button"
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center gap-2 rounded-control border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_CLASS[variant]} ${SIZE_CLASS[size]} ${className}`}
+      className={`relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-control border font-medium transition-[color,background-color,border-color,opacity,transform] duration-[var(--motion-fast,150ms)] disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_CLASS[variant]} ${SIZE_CLASS[size]} ${className}`}
       {...rest}
     >
-      {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-      {children}
+      {loading && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 w-full origin-left scale-x-100 bg-white/15"
+        />
+      )}
+      {loading && <Loader2 className="relative h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+      <span className="relative">{children}</span>
     </button>
   );
 });
@@ -68,7 +74,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     <button
       ref={ref}
       type="button"
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-control border transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_CLASS[variant]} ${className}`}
+      className={`inline-flex h-10 w-10 items-center justify-center rounded-control border transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_CLASS[variant]} ${className}`}
       {...rest}
     >
       {children}
