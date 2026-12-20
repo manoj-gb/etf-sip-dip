@@ -1,17 +1,15 @@
 import { Route, Routes } from "react-router-dom";
 import { TokenPreview } from "../design-system/TokenPreview";
+import { BacktestsPage } from "../pages/backtests/BacktestsPage";
 import { GalleryPage } from "../pages/gallery/GalleryPage";
+import { JournalPage } from "../pages/journal/JournalPage";
+import { LedgerPage } from "../pages/ledger/LedgerPage";
+import { ModelLabPage } from "../pages/model-lab/ModelLabPage";
+import { OverviewPage } from "../pages/overview/OverviewPage";
 import { AsyncPlaygroundPage } from "../pages/playground/AsyncPlaygroundPage";
-import {
-  BacktestsPage,
-  EtfDetailPage,
-  JournalPage,
-  LedgerPage,
-  ModelLabPage,
-  OverviewPage,
-  ScreenerPage,
-  SipPlanPage,
-} from "../pages/skeletons/ModuleSkeletons";
+import { EtfDetailPage } from "../pages/screener/EtfDetailPage";
+import { ScreenerPage } from "../pages/screener/ScreenerPage";
+import { SipPlanPage } from "../pages/sip-plan/SipPlanPage";
 import { SettingsPage } from "../pages/skeletons/SettingsPage";
 import { StrategyLabPage } from "../pages/skeletons/StrategyLabPage";
 import { AppShell } from "./shell/AppShell";

@@ -26,4 +26,4 @@
 
 ## Phase 7: Polish
 - [x] T013 Schema-driven `ConfigField` renderer (fixture JSON schema ready; binds to `/api/v1/config/schema` once backend exposes it)
-- [ ] T014 Page implementations follow each feature's tasks (002, 003, 004, 005, 008)
+- [x] T014 Page implementations follow each feature's tasks (002, 003, 004, 005, 008)

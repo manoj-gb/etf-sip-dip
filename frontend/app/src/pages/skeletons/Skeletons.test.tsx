@@ -1,10 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { ToastProvider } from "../../design-system/primitives/ToastProvider";
 import { ThemeProvider } from "../../design-system/ThemeProvider";
-import { EtfDetailPage } from "./ModuleSkeletons";
 import { SettingsPage } from "./SettingsPage";
 import { StrategyLabPage } from "./StrategyLabPage";
 
@@ -51,22 +50,5 @@ describe("Route skeletons: Strategy Lab locked state & Settings safety confirmat
     expect(
       screen.getByRole("heading", { name: /Rollback configuration to v13/i }),
     ).toBeInTheDocument();
-  });
-
-  it("ETF detail labels skeleton candles as sample data for the URL symbol", () => {
-    render(
-      <MemoryRouter initialEntries={["/screener/GOLDBEES"]}>
-        <ThemeProvider>
-          <ToastProvider>
-            <Routes>
-              <Route path="/screener/:symbol" element={<EtfDetailPage />} />
-            </Routes>
-          </ToastProvider>
-        </ThemeProvider>
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("heading", { level: 1, name: "GOLDBEES" })).toBeInTheDocument();
-    expect(screen.getByText(/Sample candles \(skeleton\)/i)).toBeInTheDocument();
-    expect(screen.queryByText("GOLDBEES — Daily Candles & SMA")).not.toBeInTheDocument();
   });
 });
